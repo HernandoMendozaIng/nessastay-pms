@@ -1,0 +1,184 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-heading: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+
+    /* iOS 26 Light — soft, luminous, airy */
+    --background: 220 20% 97%;
+    --foreground: 220 15% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 15% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 15% 15%;
+
+    --primary: 215 90% 56%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 15% 94%;
+    --secondary-foreground: 220 15% 25%;
+
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 8% 46%;
+
+    --accent: 220 15% 94%;
+    --accent-foreground: 215 90% 50%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 15% 91%;
+    --input: 220 15% 91%;
+    --ring: 215 90% 56%;
+
+    --radius: 1rem;
+
+    /* Glass tokens */
+    --glass-bg: 0 0% 100% / 0.55;
+    --glass-border: 0 0% 100% / 0.45;
+    --glass-blur: 20px;
+    --glass-shadow: 0 2px 20px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.5);
+    --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+
+    /* Status */
+    --success: 152 60% 42%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+    --info: 215 90% 56%;
+    --info-foreground: 0 0% 100%;
+
+    /* Sidebar */
+    --sidebar-background: 0 0% 100% / 0.6;
+    --sidebar-foreground: 220 10% 35%;
+    --sidebar-primary: 215 90% 56%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 215 80% 95%;
+    --sidebar-accent-foreground: 215 90% 45%;
+    --sidebar-border: 220 15% 92%;
+    --sidebar-ring: 215 90% 56%;
+
+    /* Primary tinted surfaces */
+    --primary-tint: 215 80% 96%;
+    --primary-glow: 0 0 20px hsl(215 90% 56% / 0.15);
+  }
+
+  .dark {
+    --background: 225 20% 7%;
+    --foreground: 220 10% 90%;
+
+    --card: 225 15% 12%;
+    --card-foreground: 220 10% 90%;
+
+    --popover: 225 15% 12%;
+    --popover-foreground: 220 10% 90%;
+
+    --primary: 215 90% 60%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 225 12% 16%;
+    --secondary-foreground: 220 10% 80%;
+
+    --muted: 225 10% 14%;
+    --muted-foreground: 220 8% 50%;
+
+    --accent: 225 12% 16%;
+    --accent-foreground: 215 80% 65%;
+
+    --destructive: 0 62% 45%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 225 12% 18%;
+    --input: 225 12% 18%;
+    --ring: 215 90% 60%;
+
+    --glass-bg: 225 20% 12% / 0.6;
+    --glass-border: 0 0% 100% / 0.08;
+    --glass-blur: 24px;
+    --glass-shadow: 0 2px 20px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+    --success: 152 55% 38%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+    --info: 215 80% 55%;
+    --info-foreground: 0 0% 100%;
+
+    --sidebar-background: 225 20% 10% / 0.7;
+    --sidebar-foreground: 220 10% 65%;
+    --sidebar-primary: 215 90% 60%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 215 30% 18%;
+    --sidebar-accent-foreground: 215 80% 70%;
+    --sidebar-border: 225 12% 16%;
+    --sidebar-ring: 215 90% 60%;
+
+    --primary-tint: 215 30% 14%;
+    --primary-glow: 0 0 20px hsl(215 90% 60% / 0.2);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-body);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+  }
+}
+
+@layer utilities {
+  .font-heading {
+    font-family: var(--font-heading);
+  }
+  .font-body {
+    font-family: var(--font-body);
+  }
+
+  /* Liquid Glass effect */
+  .liquid-glass {
+    background: hsl(var(--glass-bg));
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid hsl(var(--glass-border));
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
+  }
+
+  .liquid-glass-strong {
+    background: hsl(var(--glass-bg));
+    backdrop-filter: blur(30px) saturate(1.8);
+    -webkit-backdrop-filter: blur(30px) saturate(1.8);
+    border: 1px solid hsl(var(--glass-border));
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
+  }
+
+  .liquid-glass-subtle {
+    background: hsl(var(--glass-bg));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid hsl(var(--glass-border));
+  }
+
+  .ios-pill {
+    border-radius: 980px;
+  }
+
+  .ios-rounded {
+    border-radius: 1.25rem;
+  }
+}

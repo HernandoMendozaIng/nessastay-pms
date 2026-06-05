@@ -1,0 +1,39 @@
+﻿
+C:\Users\herna\Documents\nessastay-pms\src\components\ThemeProvider.tsx
+  10:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\herna\Documents\nessastay-pms\src\components\UserProfileMenu.tsx
+  77:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\herna\Documents\nessastay-pms\src\components\ui\badge.tsx
+  29:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\herna\Documents\nessastay-pms\src\components\ui\button.tsx
+  47:18  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\herna\Documents\nessastay-pms\src\components\ui\form.tsx
+  129:10  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\herna\Documents\nessastay-pms\src\components\ui\navigation-menu.tsx
+  111:3  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\herna\Documents\nessastay-pms\src\components\ui\sidebar.tsx
+  636:3  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\herna\Documents\nessastay-pms\src\components\ui\sonner.tsx
+  27:19  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\herna\Documents\nessastay-pms\src\components\ui\toggle.tsx
+  37:18  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\herna\Documents\nessastay-pms\src\contexts\AuthContext.tsx
+  295:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\herna\Documents\nessastay-pms\src\contexts\TicketContext.tsx
+  99:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\herna\Documents\nessastay-pms\tailwind.config.ts
+  108:13  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+Ô£û 12 problems (1 error, 11 warnings)
+
