@@ -199,8 +199,20 @@ export interface User {
   email: string;
   username: string;
   docNumber: string;
-  password: string; // plaintext for login comparison
-  encryptedPassword: string; // AES-256 ciphertext
+  /**
+   * @deprecated Usar `passwordHash` en su lugar.
+   * Campo mantenido temporalmente para compatibilidad con el código legado.
+   * NUNCA almacenar contraseñas en plaintext en producción.
+   */
+  password?: string;
+  /**
+   * Hash SHA-256 de la contraseña (hex string de 64 caracteres).
+   * Este es el campo canónico para verificación de contraseñas.
+   * En producción: usar bcrypt/argon2 en el backend.
+   */
+  passwordHash?: string;
+  /** @deprecated Usar passwordHash. XOR ≠ AES-256. */
+  encryptedPassword?: string;
   mustChangePassword: boolean;
   loginCount: number;
   firstName: string;

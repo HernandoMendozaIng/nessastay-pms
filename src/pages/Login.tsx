@@ -46,11 +46,10 @@ const Login = () => {
     performLogin(loginId, password);
   };
 
-  const performLogin = (id: string, pass: string) => {
+  const performLogin = async (id: string, pass: string) => {
     setIsLoading(true);
-    setTimeout(() => {
-      const result = login(id, pass);
-      setIsLoading(false);
+    try {
+      const result = await login(id, pass);
 
       if (result.success) {
         // Check if password change is required
@@ -73,7 +72,9 @@ const Login = () => {
           description: result.error,
         });
       }
-    }, 300);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleQuickLogin = (account: (typeof DEMO_ACCOUNTS)[0]) => {

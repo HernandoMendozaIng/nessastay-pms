@@ -3,7 +3,7 @@ import { ReservationCalendar } from "@/components/reservations/ReservationCalend
 import { GlassCard } from "@/components/GlassCard";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { CalendarDays, Clock } from "lucide-react";
-import { MOCK_RESERVATIONS } from "@/components/reservations/mockData";
+import { MOCK_RESERVATIONS } from "@/services/reservations.service";
 import { STATUS_COLORS, STATUS_LABELS } from "@/components/reservations/types";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";

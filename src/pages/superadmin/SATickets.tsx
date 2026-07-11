@@ -2,14 +2,8 @@
 // NessaStay PMS — Super Admin: Global Tickets
 // ============================================================
 
-import { useState } from "react";
-import { SuperAdminLayout } from "@/components/SuperAdminLayout";
-import { GlassCard } from "@/components/GlassCard";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useTickets } from "@/contexts/TicketContext";
-import { MOCK_TENANTS, MOCK_PROPERTIES, MOCK_USERS } from "@/lib/mock-data/tenants";
+import { MOCK_PROPERTIES } from "@/services/tenants.service";
+import { MOCK_USERS } from "@/services/users.service";
 import { TICKET_PRIORITY_LABELS, TICKET_STATUS_LABELS, TicketStatus } from "@/lib/types/auth";
 import { LifeBuoy, Download } from "lucide-react";
 import { format } from "date-fns";

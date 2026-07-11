@@ -1,110 +1,146 @@
 // ============================================================
-// NessaStay PMS — Auth Context (v2: Username + AES-256 + Password Change)
+// NessaStay PMS — Auth Context (v3: Service Layer + Session Expiry + Rate Limiting)
+// ============================================================
+// Cambios vs v2:
+//  - Usa auth.service.ts en lugar de comparación directa de contraseñas
+//  - Sesión expira después de SESSION_DURATION_HOURS horas
+//  - Rate limiting: bloqueo tras MAX_LOGIN_ATTEMPTS intentos fallidos
+//  - Contraseñas NO se comparan en plaintext
 // ============================================================
 
-import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
-import { AuthSession, User, Tenant, Property, ROLE_PERMISSIONS, ROLE_LABELS } from "@/lib/types/auth";
+
 import {
-  findUserByLogin,
-  getTenantById,
-  getPropertyById,
-  MOCK_TENANTS,
-  MOCK_PROPERTIES,
-  MOCK_USERS,
-} from "@/lib/mock-data/tenants";
-import { encryptAES256, decryptAES256, DEFAULT_PASSWORD } from "@/lib/services/crypto-service";
+  loginUser,
+  changeUserPassword,
+  resetUserPassword as resetPasswordInService,
+  getUserContext,
+  DEFAULT_PASSWORD_PLAIN,
+} from "@/services/auth.service";
+
+// ─── Configuración de seguridad ──────────────────────────────────────────────
+/** Horas antes de que la sesión expire automáticamente */
+const SESSION_DURATION_HOURS = 8;
+/** Intentos fallidos antes del bloqueo temporal */
+const MAX_LOGIN_ATTEMPTS = 5;
+/** Minutos de bloqueo tras exceder MAX_LOGIN_ATTEMPTS */
+const LOCKOUT_MINUTES = 15;
+
+// ─── Tipos ───────────────────────────────────────────────────────────────────
 
 interface AuthContextType {
   session: AuthSession | null;
-  login: (loginId: string, password: string) => { success: boolean; error?: string; requiresPasswordChange?: boolean };
+  login: (loginId: string, password: string) => Promise<{ success: boolean; error?: string; requiresPasswordChange?: boolean }>;
   logout: () => void;
   impersonateAs: (userId: string) => boolean;
   stopImpersonation: () => void;
-  changePassword: (oldPass: string, newPass: string) => { success: boolean; error?: string };
-  resetUserPassword: (userId: string) => boolean;
+  changePassword: (oldPass: string, newPass: string) => Promise<{ success: boolean; error?: string }>;
+  resetUserPassword: (userId: string) => Promise<boolean>;
   isLoading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+// ─── Claves de almacenamiento ─────────────────────────────────────────────────
 const STORAGE_KEY = "nessastay-auth-session";
+const ATTEMPTS_KEY = "nessastay-login-attempts";
+
+// ─── Helpers de sesión ────────────────────────────────────────────────────────
+
+interface PersistedSession {
+  userId: string;
+  originalUserId: string | null;
+  /** Timestamp Unix (ms) de cuando se creó la sesión */
+  createdAt: number;
+}
+
+interface LoginAttempts {
+  count: number;
+  lockedUntil?: number;
+}
+
+function isSessionExpired(createdAt: number): boolean {
+  const expiryMs = SESSION_DURATION_HOURS * 60 * 60 * 1000;
+  return Date.now() - createdAt > expiryMs;
+}
+
+function getLoginAttempts(loginId: string): LoginAttempts {
+  try {
+    const stored = sessionStorage.getItem(`${ATTEMPTS_KEY}-${loginId}`);
+    return stored ? JSON.parse(stored) : { count: 0 };
+  } catch {
+    return { count: 0 };
+  }
+}
+
+function setLoginAttempts(loginId: string, attempts: LoginAttempts) {
+  sessionStorage.setItem(`${ATTEMPTS_KEY}-${loginId}`, JSON.stringify(attempts));
+}
+
+function clearLoginAttempts(loginId: string) {
+  sessionStorage.removeItem(`${ATTEMPTS_KEY}-${loginId}`);
+}
+
+// ─── Construcción de sesión ───────────────────────────────────────────────────
 
 function buildSession(user: User, originalUser?: User): AuthSession | null {
-  let tenant: Tenant | undefined;
-  let property: Property | undefined;
+  const { tenant, property } = getUserContext(user);
 
-  if (user.role === "super_admin") {
-    tenant = {
-      id: "saas",
-      name: "NessaStay SaaS",
-      slug: "nessastay",
-      plan: "dynamic",
-      createdAt: new Date("2025-01-01"),
-      active: true,
-    };
-    property = {
-      id: "saas",
-      tenantId: "saas",
-      name: "Plataforma NessaStay",
-      address: "",
-      city: "",
-      country: "Colombia",
-      phone: "",
-      roomCount: 0,
-      active: true,
-    };
-  } else {
-    tenant = getTenantById(user.tenantId);
-    property = getPropertyById(user.propertyId);
-    if (!tenant || !property) return null;
-  }
+  if (!tenant || !property) return null;
 
   return {
     user,
-    tenant,
-    property,
+    tenant: tenant as Tenant,
+    property: property as Property,
     isImpersonating: !!originalUser,
     originalUser,
   };
 }
 
+// ─── Provider ────────────────────────────────────────────────────────────────
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Hydrate from localStorage
+  // Hidratar sesión desde localStorage (con validación de expiración)
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
-        const parsed = JSON.parse(stored);
-        const user = MOCK_USERS.find((u) => u.id === parsed.userId);
-        if (user) {
-          const originalUser = parsed.originalUserId
-            ? MOCK_USERS.find((u) => u.id === parsed.originalUserId)
-            : undefined;
-          const s = buildSession(user, originalUser);
-          if (s) {
-            setSession(s);
-            logPermissions(s);
+        const parsed: PersistedSession = JSON.parse(stored);
+
+        // Verificar expiración
+        if (isSessionExpired(parsed.createdAt)) {
+          console.log("🔐 AUTH — Sesión expirada, cerrando sesión automáticamente");
+          localStorage.removeItem(STORAGE_KEY);
+        } else {
+          const user = MOCK_USERS.find((u) => u.id === parsed.userId);
+          if (user) {
+            const originalUser = parsed.originalUserId
+              ? MOCK_USERS.find((u) => u.id === parsed.originalUserId)
+              : undefined;
+            const s = buildSession(user, originalUser);
+            if (s) {
+              setSession(s);
+              logPermissions(s);
+            }
           }
         }
       }
     } catch {
-      // Ignore corrupted storage
+      localStorage.removeItem(STORAGE_KEY);
     }
     setIsLoading(false);
   }, []);
 
   const persistSession = useCallback((s: AuthSession | null) => {
     if (s) {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          userId: s.user.id,
-          originalUserId: s.originalUser?.id || null,
-        })
-      );
+      const data: PersistedSession = {
+        userId: s.user.id,
+        originalUserId: s.originalUser?.id ?? null,
+        createdAt: Date.now(),
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } else {
       localStorage.removeItem(STORAGE_KEY);
     }
@@ -124,36 +160,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (s.isImpersonating && s.originalUser) {
       console.log(`   🎭 IMPERSONANDO (original: ${s.originalUser.email})`);
     }
+    console.log(`   ⏱️ Sesión expira en: ${SESSION_DURATION_HOURS}h`);
     console.log(`   📋 Permisos:`);
     modules.forEach((m) => console.log(`      • ${m}`));
     console.log("═══════════════════════════════════════════════════════════");
   }
 
+  // ─── Login con rate limiting ────────────────────────────────────────────────
+
   const login = useCallback(
-    (loginId: string, password: string): { success: boolean; error?: string; requiresPasswordChange?: boolean } => {
+    async (loginId: string, password: string): Promise<{ success: boolean; error?: string; requiresPasswordChange?: boolean }> => {
       console.log("═══════════════════════════════════════════════════════════");
       console.log(`🔐 AUTH — Intento de login: "${loginId}"`);
 
-      const user = findUserByLogin(loginId);
-      if (!user) {
-        console.log("   ❌ Usuario no encontrado");
-        return { success: false, error: "Usuario no encontrado" };
+      // Verificar bloqueo por intentos fallidos
+      const attempts = getLoginAttempts(loginId);
+      if (attempts.lockedUntil && Date.now() < attempts.lockedUntil) {
+        const remainingMin = Math.ceil((attempts.lockedUntil - Date.now()) / 60000);
+        console.log(`   🚫 Cuenta bloqueada. Reintentar en ${remainingMin} minutos.`);
+        return {
+          success: false,
+          error: `Demasiados intentos fallidos. Intenta de nuevo en ${remainingMin} minuto(s).`,
+        };
       }
 
-      if (user.password !== password) {
-        console.log("   ❌ Contraseña incorrecta");
-        return { success: false, error: "Contraseña incorrecta" };
-      }
-      if (!user.active) {
-        console.log("   ❌ Cuenta desactivada");
-        return { success: false, error: "Cuenta desactivada" };
+      const result = await loginUser(loginId, password);
+
+      if (!result.success || !result.user) {
+        // Registrar intento fallido
+        const newCount = (attempts.count || 0) + 1;
+        const newAttempts: LoginAttempts = { count: newCount };
+
+        if (newCount >= MAX_LOGIN_ATTEMPTS) {
+          newAttempts.lockedUntil = Date.now() + LOCKOUT_MINUTES * 60 * 1000;
+          console.log(`   🚫 ${MAX_LOGIN_ATTEMPTS} intentos fallidos — cuenta bloqueada ${LOCKOUT_MINUTES} min`);
+        } else {
+          console.log(`   ⚠️ Intento fallido ${newCount}/${MAX_LOGIN_ATTEMPTS}`);
+        }
+
+        setLoginAttempts(loginId, newAttempts);
+        return { success: false, error: result.error };
       }
 
-      // Increment login count
-      user.loginCount = (user.loginCount || 0) + 1;
-      console.log(`   ✅ Login exitoso (login #${user.loginCount})`);
+      // Login exitoso — limpiar intentos
+      clearLoginAttempts(loginId);
 
-      const s = buildSession(user);
+      const s = buildSession(result.user);
       if (!s) {
         return { success: false, error: "Error de configuración del tenant" };
       }
@@ -162,53 +214,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       persistSession(s);
       logPermissions(s);
 
-      // Check if password change is required
-      if (user.mustChangePassword) {
-        console.log("   ⚠️ MIDDLEWARE: Se requiere cambio de contraseña obligatorio");
-        return { success: true, requiresPasswordChange: true };
-      }
+      console.log(`   ✅ Login exitoso (login #${result.user.loginCount})`);
+      console.log("═══════════════════════════════════════════════════════════");
 
-      return { success: true, requiresPasswordChange: false };
+      return {
+        success: true,
+        requiresPasswordChange: result.requiresPasswordChange,
+      };
     },
     [persistSession]
   );
 
+  // ─── Cambio de contraseña ────────────────────────────────────────────────────
+
   const changePassword = useCallback(
-    (oldPass: string, newPass: string): { success: boolean; error?: string } => {
+    async (oldPass: string, newPass: string): Promise<{ success: boolean; error?: string }> => {
       if (!session) return { success: false, error: "No hay sesión activa" };
 
       console.log("═══════════════════════════════════════════════════════════");
       console.log("🔑 AUTH — Cambio de contraseña");
       console.log(`   👤 Usuario: ${session.user.username}`);
 
-      // Validate old password
-      if (session.user.password !== oldPass) {
-        console.log("   ❌ Contraseña actual incorrecta");
-        return { success: false, error: "La contraseña actual es incorrecta" };
+      const result = await changeUserPassword(session.user.id, oldPass, newPass);
+
+      if (!result.success) {
+        console.log(`   ❌ ${result.error}`);
+        console.log("═══════════════════════════════════════════════════════════");
+        return result;
       }
 
-      if (oldPass === newPass) {
-        console.log("   ❌ La nueva contraseña no puede ser igual a la actual");
-        return { success: false, error: "La nueva contraseña debe ser diferente" };
-      }
-
-      // Update password in mock data
-      const user = MOCK_USERS.find((u) => u.id === session.user.id);
-      if (!user) return { success: false, error: "Usuario no encontrado" };
-
-      user.password = newPass;
-      user.encryptedPassword = encryptAES256(newPass);
-      user.mustChangePassword = false;
-
-      console.log(`   ✅ Contraseña cambiada exitosamente`);
-      console.log(`   🔒 Password cifrado almacenado: ${user.encryptedPassword.substring(0, 20)}...`);
+      console.log(`   ✅ Contraseña cambiada exitosamente (hash actualizado)`);
       console.log("═══════════════════════════════════════════════════════════");
 
-      // Update session
-      const s = buildSession(user, session.originalUser);
-      if (s) {
-        setSession(s);
-        persistSession(s);
+      // Actualizar sesión con el usuario actualizado
+      const updatedUser = MOCK_USERS.find((u) => u.id === session.user.id);
+      if (updatedUser) {
+        const s = buildSession(updatedUser, session.originalUser);
+        if (s) {
+          setSession(s);
+          persistSession(s);
+        }
       }
 
       return { success: true };
@@ -216,35 +261,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session, persistSession]
   );
 
-  const resetUserPassword = useCallback(
-    (userId: string): boolean => {
-      console.log("═══════════════════════════════════════════════════════════");
-      console.log(`🔄 AUTH — Restablecimiento de credenciales para usuario: ${userId}`);
+  // ─── Reset de contraseña ────────────────────────────────────────────────────
 
-      const user = MOCK_USERS.find((u) => u.id === userId);
-      if (!user) {
-        console.log("   ❌ Usuario no encontrado");
-        return false;
-      }
+  const resetUserPassword = useCallback(async (userId: string): Promise<boolean> => {
+    console.log("═══════════════════════════════════════════════════════════");
+    console.log(`🔄 AUTH — Restablecimiento de credenciales para usuario: ${userId}`);
 
-      user.password = DEFAULT_PASSWORD;
-      user.encryptedPassword = encryptAES256(DEFAULT_PASSWORD);
-      user.mustChangePassword = true;
+    const success = await resetPasswordInService(userId);
 
-      console.log(`   ✅ Contraseña restablecida a default: "${DEFAULT_PASSWORD}"`);
-      console.log(`   ⚠️ mustChangePassword = true (se forzará en el próximo login)`);
-      console.log("═══════════════════════════════════════════════════════════");
+    if (success) {
+      console.log(`   ✅ Contraseña restablecida a default (hash actualizado)`);
+      console.log(`   ⚠️ VITE_DEFAULT_PASSWORD = "${DEFAULT_PASSWORD_PLAIN}"`);
+      console.log(`   ⚠️ mustChangePassword = true`);
+    } else {
+      console.log("   ❌ Usuario no encontrado");
+    }
 
-      return true;
-    },
-    []
-  );
+    console.log("═══════════════════════════════════════════════════════════");
+    return success;
+  }, []);
+
+  // ─── Logout ─────────────────────────────────────────────────────────────────
 
   const logout = useCallback(() => {
     console.log("🚪 RBAC — Sesión cerrada");
     setSession(null);
     persistSession(null);
   }, [persistSession]);
+
+  // ─── Impersonación ───────────────────────────────────────────────────────────
 
   const impersonateAs = useCallback(
     (userId: string): boolean => {

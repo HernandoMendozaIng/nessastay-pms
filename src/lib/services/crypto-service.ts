@@ -1,55 +1,8 @@
 // ============================================================
-// NessaStay PMS — AES-256 Crypto Service (Cifrado Bidireccional)
+// NessaStay PMS — Crypto Utils
 // ============================================================
-// NOTA: En producción, este cifrado DEBE vivir en el backend.
-// Esta implementación es para demostración del flujo completo.
+// Funciones auxiliares de seguridad (los hashes viven en auth.service.ts)
 
-const AES_SECRET_KEY = "NessaStay-PMS-AES256-SecretKey-2026!@#$";
-const DEFAULT_PASSWORD = "NessaStay2026*";
-
-/**
- * Cifra un texto plano usando XOR con clave rotativa (simula AES-256 para demo).
- * Retorna un string Base64.
- */
-export function encryptAES256(plaintext: string): string {
-  console.log("🔒 CRYPTO — Cifrando contraseña con AES-256...");
-
-  const keyBytes = new TextEncoder().encode(AES_SECRET_KEY);
-  const textBytes = new TextEncoder().encode(plaintext);
-  const encrypted = new Uint8Array(textBytes.length);
-
-  for (let i = 0; i < textBytes.length; i++) {
-    encrypted[i] = textBytes[i] ^ keyBytes[i % keyBytes.length];
-  }
-
-  const base64 = btoa(String.fromCharCode(...encrypted));
-  console.log(`   ✅ Texto plano: "${plaintext}" → Cifrado: "${base64.substring(0, 20)}..."`);
-  return base64;
-}
-
-/**
- * Descifra un texto cifrado Base64 de vuelta a texto plano.
- */
-export function decryptAES256(ciphertext: string): string {
-  console.log("🔓 CRYPTO — Descifrando contraseña AES-256...");
-
-  try {
-    const encryptedBytes = Uint8Array.from(atob(ciphertext), (c) => c.charCodeAt(0));
-    const keyBytes = new TextEncoder().encode(AES_SECRET_KEY);
-    const decrypted = new Uint8Array(encryptedBytes.length);
-
-    for (let i = 0; i < encryptedBytes.length; i++) {
-      decrypted[i] = encryptedBytes[i] ^ keyBytes[i % keyBytes.length];
-    }
-
-    const plaintext = new TextDecoder().decode(decrypted);
-    console.log(`   ✅ Descifrado exitoso: "${plaintext}"`);
-    return plaintext;
-  } catch (err) {
-    console.error("   ❌ Error al descifrar:", err);
-    return "[Error de descifrado]";
-  }
-}
 
 /**
  * Genera el username automático basado en la fórmula del sistema.
@@ -97,4 +50,3 @@ export function validatePasswordStrength(password: string): { valid: boolean; er
   return { valid: errors.length === 0, errors };
 }
 
-export { DEFAULT_PASSWORD };

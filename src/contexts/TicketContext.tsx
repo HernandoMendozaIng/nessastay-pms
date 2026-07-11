@@ -1,22 +1,19 @@
 // ============================================================
-// NessaStay PMS — Ticket Context (CRUD + WhatsApp Webhook)
+// NessaStay PMS — Ticket Context v2 (usa tickets.service.ts)
 // ============================================================
 
-import { createContext, useContext, useState, ReactNode, useCallback } from "react";
-import { Ticket, TicketPriority, TicketStatus } from "@/lib/types/auth";
-import { MOCK_TICKETS } from "@/lib/mock-data/tickets";
-import { sendCriticalTicketAlert } from "@/lib/services/whatsapp-webhook";
-import { getTenantById, getPropertyById } from "@/lib/mock-data/tenants";
+import { getPropertyById } from "@/services/tenants.service";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface TicketContextType {
   tickets: Ticket[];
+  isLoading: boolean;
   createTicket: (data: {
     title: string;
     description: string;
     priority: TicketPriority;
-  }) => Ticket;
-  updateTicketStatus: (ticketId: string, status: TicketStatus) => void;
+  }) => Promise<Ticket>;
+  updateTicketStatus: (ticketId: string, status: TicketStatus) => Promise<void>;
   getTicketsByTenant: (tenantId: string) => Ticket[];
   getTicketsByProperty: (propertyId: string) => Ticket[];
   getAllTickets: () => Ticket[];
@@ -25,30 +22,32 @@ interface TicketContextType {
 const TicketContext = createContext<TicketContextType | null>(null);
 
 export function TicketProvider({ children }: { children: ReactNode }) {
-  const [tickets, setTickets] = useState<Ticket[]>([...MOCK_TICKETS]);
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const { session } = useAuth();
 
+  // Cargar tickets al montar
+  useEffect(() => {
+    getAllTickets()
+      .then(setTickets)
+      .finally(() => setIsLoading(false));
+  }, []);
+
   const createTicket = useCallback(
-    (data: { title: string; description: string; priority: TicketPriority }): Ticket => {
-      const newTicket: Ticket = {
-        id: `tk${Date.now()}`,
-        tenantId: session?.tenant.id || "",
-        propertyId: session?.property.id || "",
-        createdBy: session?.user.id || "",
-        title: data.title,
-        description: data.description,
-        priority: data.priority,
-        status: "open",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
+    async (data: { title: string; description: string; priority: TicketPriority }): Promise<Ticket> => {
+      const newTicket = await createTicketInService({
+        ...data,
+        tenantId: session?.tenant.id ?? "",
+        propertyId: session?.property.id ?? "",
+        createdBy: session?.user.id ?? "",
+      });
 
       setTickets((prev) => [newTicket, ...prev]);
 
-      // WhatsApp webhook for critical tickets
+      // WhatsApp webhook para tickets críticos
       if (data.priority === "critical") {
-        const tenantName = getTenantById(newTicket.tenantId)?.name || "Desconocido";
-        const propertyName = getPropertyById(newTicket.propertyId)?.name || "Desconocido";
+        const tenantName = getTenantById(newTicket.tenantId)?.name ?? "Desconocido";
+        const propertyName = getPropertyById(newTicket.propertyId)?.name ?? "Desconocido";
         sendCriticalTicketAlert(newTicket, tenantName, propertyName);
       }
 
@@ -58,7 +57,8 @@ export function TicketProvider({ children }: { children: ReactNode }) {
   );
 
   const updateTicketStatus = useCallback(
-    (ticketId: string, status: TicketStatus) => {
+    async (ticketId: string, status: TicketStatus): Promise<void> => {
+      await updateTicketStatusInService(ticketId, status);
       setTickets((prev) =>
         prev.map((t) =>
           t.id === ticketId ? { ...t, status, updatedAt: new Date() } : t
@@ -68,27 +68,28 @@ export function TicketProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const getTicketsByTenant = useCallback(
+  const getTicketsByTenantLocal = useCallback(
     (tenantId: string): Ticket[] => tickets.filter((t) => t.tenantId === tenantId),
     [tickets]
   );
 
-  const getTicketsByProperty = useCallback(
+  const getTicketsByPropertyLocal = useCallback(
     (propertyId: string): Ticket[] => tickets.filter((t) => t.propertyId === propertyId),
     [tickets]
   );
 
-  const getAllTickets = useCallback((): Ticket[] => tickets, [tickets]);
+  const getAllTicketsLocal = useCallback((): Ticket[] => tickets, [tickets]);
 
   return (
     <TicketContext.Provider
       value={{
         tickets,
+        isLoading,
         createTicket,
         updateTicketStatus,
-        getTicketsByTenant,
-        getTicketsByProperty,
-        getAllTickets,
+        getTicketsByTenant: getTicketsByTenantLocal,
+        getTicketsByProperty: getTicketsByPropertyLocal,
+        getAllTickets: getAllTicketsLocal,
       }}
     >
       {children}

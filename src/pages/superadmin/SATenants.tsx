@@ -2,18 +2,12 @@
 // NessaStay PMS — Super Admin: Tenant Management
 // ============================================================
 
-import { useState } from "react";
-import { SuperAdminLayout } from "@/components/SuperAdminLayout";
-import { GlassCard } from "@/components/GlassCard";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { MOCK_TENANTS, MOCK_PROPERTIES, MOCK_USERS, MOCK_SUBSCRIPTIONS } from "@/lib/mock-data/tenants";
+import { MOCK_PROPERTIES, MOCK_SUBSCRIPTIONS } from "@/services/tenants.service";
+import { MOCK_USERS } from "@/services/users.service";
 import { Tenant, Property, User, Subscription, PLAN_LABELS } from "@/lib/types/auth";
-import { generateUsername, encryptAES256, DEFAULT_PASSWORD } from "@/lib/services/crypto-service";
+import { generateUsername } from "@/lib/services/crypto-service";
+import { DEFAULT_PASSWORD_PLAIN } from "@/services/auth.service";
+import { createUser } from "@/services/users.service";
 import { Building2, MapPin, Users, CreditCard, ChevronDown, ChevronUp, KeyRound, CheckCircle2, AlertCircle, Plus } from "lucide-react";
 import { toast } from "sonner";
 
@@ -32,7 +26,7 @@ const SATenants = () => {
   const [propCity, setPropCity] = useState("");
   const [propRooms, setPropRooms] = useState("");
 
-  const handleGenerateCredentials = (tenant: Tenant, sub?: Subscription) => {
+  const handleGenerateCredentials = async (tenant: Tenant, sub?: Subscription) => {
     if (!sub || sub.paymentStatus !== "Pagado") {
       toast.error("Acceso Bloqueado: La empresa debe tener el pago confirmado para generar credenciales.", {
         icon: <AlertCircle className="h-4 w-4 text-destructive" />
@@ -55,29 +49,21 @@ const SATenants = () => {
       return;
     }
 
-    const adminUser: User = {
-      id: `u${Date.now()}`,
+    await createUser({
       tenantId: tenant.id,
       propertyId: "",
       email: `${adminUsername}@${tenant.slug}.nessastay.com`,
-      username: adminUsername,
       docNumber: docNumber,
-      password: DEFAULT_PASSWORD,
-      encryptedPassword: encryptAES256(DEFAULT_PASSWORD),
-      mustChangePassword: true,
-      loginCount: 0,
+      password: DEFAULT_PASSWORD_PLAIN,
       firstName,
       lastName,
       role: "tenant_admin",
       avatarSkin: "m1",
       primaryColor: "215 90% 56%",
-      active: true,
-      createdAt: new Date(),
-    };
+    });
     
-    MOCK_USERS.push(adminUser);
     toast.success(`¡Credenciales Generadas! @${adminUsername} ahora puede acceder.`, {
-      description: `Contraseña temporal: ${DEFAULT_PASSWORD}`,
+      description: `Contraseña temporal: ${DEFAULT_PASSWORD_PLAIN}`,
       duration: 10000
     });
   };

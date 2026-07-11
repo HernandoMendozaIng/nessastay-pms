@@ -2,11 +2,8 @@
 // NessaStay PMS — Admin Dashboard (Tenant Level)
 // ============================================================
 
-import { DashboardLayout } from "@/components/DashboardLayout";
-import { GlassCard } from "@/components/GlassCard";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { useAuth } from "@/contexts/AuthContext";
-import { MOCK_PROPERTIES, MOCK_USERS, getSubscriptionByTenant } from "@/lib/mock-data/tenants";
+import { getSubscriptionByTenant } from "@/services/tenants.service";
+import { MOCK_USERS } from "@/services/users.service";
 import { ROLE_LABELS, PLAN_LABELS } from "@/lib/types/auth";
 import { calculateSubscriptionCost, BILLING_CYCLE_LABELS } from "@/lib/services/pricing-engine";
 import { Building2, Users, BedDouble, TrendingUp, Sparkles, UtensilsCrossed, CreditCard } from "lucide-react";

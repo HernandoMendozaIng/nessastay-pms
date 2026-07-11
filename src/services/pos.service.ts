@@ -1,8 +1,15 @@
 // ============================================================
-// NessaStay PMS — Mock Data: Restaurant/Bar Menu
+// NessaStay PMS — POS Service (Capa de Servicios v1)
+// ============================================================
+// HOY: retorna datos mock de src/lib/mock-data/pos-menu.ts
+// MAÑANA: reemplazar cuerpo de cada función con llamadas HTTP
+//         import { apiClient } from "@/lib/api-client";
 // ============================================================
 
 import { MenuItem } from "@/lib/types/pos";
+
+// ─── Datos mock centralizados ────────────────────────────────────────────────
+// Movidos desde src/lib/mock-data/pos-menu.ts
 
 export const MOCK_MENU: MenuItem[] = [
   // ---- Desayunos ----
@@ -47,10 +54,45 @@ export const MOCK_MENU: MenuItem[] = [
   { id: "m29", name: "Ron Añejo (Trago)", category: "bar", price: 15000, taxRate: 0.19, available: true },
 ];
 
-export function getMenuByCategory(category: string): MenuItem[] {
+// ─── Funciones del servicio ──────────────────────────────────────────────────
+
+/**
+ * Obtiene el menú completo de un establecimiento.
+ * MAÑANA: return apiClient.get(`/properties/${propertyId}/menu`);
+ */
+export async function getMenu(_propertyId?: string): Promise<MenuItem[]> {
+  return [...MOCK_MENU];
+}
+
+/**
+ * Obtiene los ítems de menú filtrados por categoría.
+ * MAÑANA: return apiClient.get(`/properties/${propertyId}/menu?category=${category}`);
+ */
+export async function getMenuByCategory(
+  category: string,
+  _propertyId?: string
+): Promise<MenuItem[]> {
   return MOCK_MENU.filter((m) => m.category === category && m.available);
 }
 
-export function getMenuCategories(): string[] {
+/**
+ * Obtiene las categorías únicas del menú.
+ * MAÑANA: return apiClient.get(`/properties/${propertyId}/menu/categories`);
+ */
+export async function getMenuCategories(_propertyId?: string): Promise<string[]> {
   return [...new Set(MOCK_MENU.map((m) => m.category))];
+}
+
+/**
+ * Actualiza la disponibilidad de un ítem del menú.
+ * MAÑANA: return apiClient.patch(`/menu/${itemId}`, { available });
+ */
+export async function updateMenuItemAvailability(
+  itemId: string,
+  available: boolean
+): Promise<boolean> {
+  const item = MOCK_MENU.find((m) => m.id === itemId);
+  if (!item) return false;
+  (item as { available: boolean }).available = available;
+  return true;
 }

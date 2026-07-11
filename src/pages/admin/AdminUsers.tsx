@@ -2,20 +2,11 @@
 // NessaStay PMS — Admin: User Management (v2: No-Email, Auto-Username)
 // ============================================================
 
-import { useState, useMemo } from "react";
-import { DashboardLayout } from "@/components/DashboardLayout";
-import { GlassCard } from "@/components/GlassCard";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Switch } from "@/components/ui/switch";
-import { useAuth } from "@/contexts/AuthContext";
-import { MOCK_USERS, MOCK_PROPERTIES } from "@/lib/mock-data/tenants";
+
 import { User, UserRole, ROLE_LABELS } from "@/lib/types/auth";
-import { generateUsername, encryptAES256, DEFAULT_PASSWORD } from "@/lib/services/crypto-service";
+import { generateUsername } from "@/lib/services/crypto-service";
+import { DEFAULT_PASSWORD_PLAIN } from "@/services/auth.service";
+import { createUser, getUsersByTenantId, updateUser } from "@/services/users.service";
 import { Users, Plus, Pencil, Trash2, RotateCcw, Copy, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 
@@ -26,9 +17,16 @@ const AdminUsers = () => {
   const tenantId = session?.tenant.id || "";
   const tenantProperties = MOCK_PROPERTIES.filter((p) => p.tenantId === tenantId);
 
-  const [users, setUsers] = useState<User[]>(
-    MOCK_USERS.filter((u) => u.tenantId === tenantId && u.role !== "super_admin" && u.id !== session?.user.id)
-  );
+  const [users, setUsers] = useState<User[]>([]);
+
+  // Load users
+  import("react").then((React) => {
+    React.useEffect(() => {
+      getUsersByTenantId(tenantId).then((data) => {
+        setUsers(data.filter(u => u.role !== "super_admin" && u.id !== session?.user.id));
+      });
+    }, [tenantId, session?.user.id]);
+  });
   const [showCreate, setShowCreate] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
 
@@ -73,71 +71,51 @@ const AdminUsers = () => {
     }
 
     if (formDocNumber.replace(/\D/g, "").length < 4) {
-      toast.error("El número de documento debe tener al menos 4 dígitos");
+  const handleSave = async () => {
+    if (!formFirstName || !formLastName || !formDocNumber) {
+      toast.error("Por favor completa los campos obligatorios");
       return;
     }
 
-    const username = generateUsername(formFirstName, formLastName, formDocNumber);
-
     if (editingUser) {
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === editingUser.id
-            ? {
-                ...u,
-                firstName: formFirstName,
-                lastName: formLastName,
-                docNumber: formDocNumber,
-                username,
-                role: formRole,
-                propertyId: formPropertyId,
-              }
-            : u
-        )
-      );
-      toast.success("Usuario actualizado");
-      console.log(`✅ ADMIN — Usuario actualizado: @${username}`);
-    } else {
-      // Check for duplicate username
-      const exists = [...users, ...MOCK_USERS].some((u) => u.username === username);
-      if (exists) {
-        toast.error(`El username @${username} ya está en uso`);
-        return;
+      // Editar
+      const success = await updateUser(editingUser.id, {
+        firstName: formFirstName,
+        lastName: formLastName,
+        role: formRole,
+      });
+      if (success) {
+        setUsers((prev) =>
+          prev.map((u) =>
+            u.id === editingUser.id
+              ? { ...u, firstName: formFirstName, lastName: formLastName, role: formRole }
+              : u
+          )
+        );
+        toast.success("Usuario actualizado exitosamente");
+        setShowCreate(false);
+        resetForm();
       }
-
-      const newUser: User = {
-        id: `u${Date.now()}`,
+    } else {
+      // Crear
+      const username = autoUsername;
+      const newUser = await createUser({
         tenantId,
         propertyId: formPropertyId,
         email: `${username}@${session?.tenant.slug || "hotel"}.nessastay.com`,
-        username,
         docNumber: formDocNumber,
-        password: DEFAULT_PASSWORD,
-        encryptedPassword: encryptAES256(DEFAULT_PASSWORD),
-        mustChangePassword: true,
-        loginCount: 0,
+        password: DEFAULT_PASSWORD_PLAIN,
         firstName: formFirstName,
         lastName: formLastName,
         role: formRole,
         avatarSkin: "m1",
         primaryColor: session?.user.primaryColor || "215 90% 56%",
-        active: true,
-        createdAt: new Date(),
-      };
-      setUsers((prev) => [...prev, newUser]);
-      MOCK_USERS.push(newUser);
+      });
 
-      console.log("═══════════════════════════════════════════════════════════");
-      console.log("👤 ADMIN — Nuevo usuario creado");
-      console.log(`   Nombre: ${formFirstName} ${formLastName}`);
-      console.log(`   Documento: ${formDocNumber}`);
-      console.log(`   Username: @${username}`);
-      console.log(`   Password por defecto: ${DEFAULT_PASSWORD}`);
-      console.log(`   mustChangePassword: true`);
-      console.log("═══════════════════════════════════════════════════════════");
+      setUsers((prev) => [...prev, newUser]);
 
       toast.success("Empleado creado exitosamente", {
-        description: `Username: @${username} — Contraseña temporal: ${DEFAULT_PASSWORD}`,
+        description: `Username: @${username} — Contraseña temporal: ${DEFAULT_PASSWORD_PLAIN}`,
         duration: 8000,
       });
     }
@@ -157,11 +135,11 @@ const AdminUsers = () => {
     );
   };
 
-  const handleResetPassword = (user: User) => {
-    const success = resetUserPassword(user.id);
+  const handleResetPassword = async (user: User) => {
+    const success = await resetUserPassword(user.id);
     if (success) {
       toast.success(`Credenciales restablecidas para @${user.username}`, {
-        description: `Nueva contraseña temporal: ${DEFAULT_PASSWORD}`,
+        description: `Nueva contraseña temporal: ${DEFAULT_PASSWORD_PLAIN}`,
         duration: 6000,
       });
     } else {
@@ -204,7 +182,7 @@ const AdminUsers = () => {
                 <p className="text-[13px] font-medium">Sistema de credenciales sin email</p>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
                   Al crear un empleado, el sistema genera un <strong>username</strong> automático
-                  (nombre.apellido + últimos 4 dígitos del documento) y asigna la contraseña temporal <code className="bg-muted px-1 rounded text-[10px]">{DEFAULT_PASSWORD}</code>.
+                  (nombre.apellido + últimos 4 dígitos del documento) y asigna la contraseña temporal <code className="bg-muted px-1 rounded text-[10px]">{DEFAULT_PASSWORD_PLAIN}</code>.
                   El empleado deberá cambiarla en su primer inicio de sesión.
                 </p>
               </div>
@@ -351,7 +329,7 @@ const AdminUsers = () => {
                 <KeyRound className="h-4 w-4 text-amber-600" />
                 <div>
                   <p className="text-[10px] text-muted-foreground">Contraseña por defecto:</p>
-                  <p className="text-[13px] font-mono font-medium">{DEFAULT_PASSWORD}</p>
+                  <p className="text-[13px] font-mono font-medium">{DEFAULT_PASSWORD_PLAIN}</p>
                   <p className="text-[10px] text-muted-foreground mt-0.5">Se solicitará cambio en el primer login</p>
                 </div>
               </div>

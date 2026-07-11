@@ -1,17 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
-import { DashboardLayout } from "@/components/DashboardLayout";
-import { GlassCard } from "@/components/GlassCard";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Sparkles, BedDouble, AlertCircle, FileText, CheckCircle2, Wrench, Brush, Plus, Clock, Check, LogIn } from "lucide-react";
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
-import { useAuth } from "@/contexts/AuthContext";
-import { getRoomsByProperty } from "@/lib/mock-data/tenants";
+
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 

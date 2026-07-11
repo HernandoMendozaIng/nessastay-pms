@@ -8,8 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { MOCK_MENU } from "@/lib/mock-data/pos-menu";
-import { MOCK_ROOMS, MOCK_RESERVATIONS } from "@/components/reservations/mockData";
+import { MOCK_MENU } from "@/services/pos.service";
+import { MOCK_ROOMS, MOCK_RESERVATIONS } from "@/services/reservations.service";
 import {
   MenuItem, POSOrderItem, POSPaymentMethod,
   MENU_CATEGORY_LABELS, MENU_CATEGORY_ICONS, PAYMENT_METHOD_LABELS, MenuCategory,

@@ -2,11 +2,8 @@
 // NessaStay PMS — Admin: Properties Management
 // ============================================================
 
-import { DashboardLayout } from "@/components/DashboardLayout";
-import { GlassCard } from "@/components/GlassCard";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { useAuth } from "@/contexts/AuthContext";
-import { MOCK_PROPERTIES, MOCK_USERS, MOCK_SUBSCRIPTIONS } from "@/lib/mock-data/tenants";
+import { MOCK_SUBSCRIPTIONS } from "@/services/tenants.service";
+import { MOCK_USERS } from "@/services/users.service";
 import { PLAN_LABELS } from "@/lib/types/auth";
 import { Building2, MapPin, Users, BedDouble } from "lucide-react";
 

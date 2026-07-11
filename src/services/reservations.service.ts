@@ -1,5 +1,17 @@
-import { Room, Reservation } from "./types";
+// ============================================================
+// NessaStay PMS — Reservations Service (Capa de Servicios v1)
+// ============================================================
+// HOY: retorna datos mock
+// MAÑANA: reemplazar cuerpo de cada función con llamadas HTTP
+//         import { apiClient } from "@/lib/api-client";
+// ============================================================
+
+import { Room, Reservation } from "@/components/reservations/types";
 import { addDays, startOfToday } from "date-fns";
+
+// ─── Datos mock centralizados ────────────────────────────────────────────────
+// Movidos desde src/components/reservations/mockData.ts
+// El componente ya NO importa mocks directamente — usa este servicio.
 
 const today = startOfToday();
 
@@ -16,7 +28,8 @@ export const MOCK_ROOMS: Room[] = [
   { id: "r10", name: "401", type: "deluxe", floor: 4 },
 ];
 
-export const MOCK_RESERVATIONS: Reservation[] = [
+// Estado mutable en memoria (simula base de datos hasta que haya backend)
+export let MOCK_RESERVATIONS: Reservation[] = [
   {
     id: "res1", roomId: "r1", guestName: "María García",
     checkIn: addDays(today, -2), checkOut: addDays(today, 3),
@@ -84,3 +97,68 @@ export const MOCK_RESERVATIONS: Reservation[] = [
     meals: { breakfast: true, lunch: false, dinner: false },
   },
 ];
+
+// ─── Funciones del servicio ──────────────────────────────────────────────────
+
+/**
+ * Obtiene todas las habitaciones disponibles para un propertyId.
+ * HOY: retorna mocks filtrados.
+ * MAÑANA: return apiClient.get(`/properties/${propertyId}/rooms`);
+ */
+export async function getRooms(_propertyId?: string): Promise<Room[]> {
+  // MAÑANA: return apiClient.get(`/properties/${propertyId}/rooms`);
+  return [...MOCK_ROOMS];
+}
+
+/**
+ * Obtiene todas las reservaciones activas.
+ * HOY: retorna copia del array en memoria.
+ * MAÑANA: return apiClient.get(`/properties/${propertyId}/reservations`);
+ */
+export async function getReservations(_propertyId?: string): Promise<Reservation[]> {
+  // MAÑANA: return apiClient.get(`/properties/${propertyId}/reservations`);
+  return [...MOCK_RESERVATIONS];
+}
+
+/**
+ * Crea una nueva reservación.
+ * HOY: agrega al array en memoria.
+ * MAÑANA: return apiClient.post("/reservations", data);
+ */
+export async function createReservation(
+  data: Omit<Reservation, "id">
+): Promise<Reservation> {
+  // MAÑANA: return apiClient.post("/reservations", data);
+  const newReservation: Reservation = {
+    ...data,
+    id: `res${Date.now()}`,
+  };
+  MOCK_RESERVATIONS = [newReservation, ...MOCK_RESERVATIONS];
+  return newReservation;
+}
+
+/**
+ * Actualiza el estado de una reservación.
+ * HOY: muta el array en memoria.
+ * MAÑANA: return apiClient.patch(`/reservations/${reservationId}/status`, { status });
+ */
+export async function updateReservationStatus(
+  reservationId: string,
+  status: Reservation["status"]
+): Promise<boolean> {
+  // MAÑANA: return apiClient.patch(`/reservations/${reservationId}/status`, { status });
+  const idx = MOCK_RESERVATIONS.findIndex((r) => r.id === reservationId);
+  if (idx === -1) return false;
+  MOCK_RESERVATIONS[idx] = { ...MOCK_RESERVATIONS[idx], status };
+  return true;
+}
+
+/**
+ * Elimina / cancela una reservación.
+ * HOY: cambia status a "canceled" en memoria.
+ * MAÑANA: return apiClient.delete(`/reservations/${reservationId}`);
+ */
+export async function cancelReservation(reservationId: string): Promise<boolean> {
+  // MAÑANA: return apiClient.delete(`/reservations/${reservationId}`);
+  return updateReservationStatus(reservationId, "canceled");
+}

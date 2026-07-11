@@ -8,7 +8,7 @@ import { GlassBadge } from "@/components/GlassCard";
 import { HotelFloorMap } from "./HotelFloorMap";
 import { cn } from "@/lib/utils";
 import { Room, Reservation, ROOM_TYPE_LABELS, STATUS_COLORS, STATUS_LABELS } from "./types";
-import { MOCK_ROOMS, MOCK_RESERVATIONS } from "./mockData";
+import { MOCK_ROOMS, MOCK_RESERVATIONS } from "@/services/reservations.service";
 import { ReservationBlock } from "./ReservationBlock";
 import { NewReservationDialog } from "./NewReservationDialog";
 import { ReservationFilters } from "./ReservationFilters";

@@ -11,7 +11,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { LogIn, LogOut, Search, User, MapPin, FileText, Camera, BedDouble, Check, Upload, PenLine, Car, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { MOCK_ROOMS, MOCK_RESERVATIONS } from "@/components/reservations/mockData";
+import { MOCK_ROOMS, MOCK_RESERVATIONS } from "@/services/reservations.service";
 import { Reservation, ROOM_TYPE_LABELS, STATUS_LABELS, COUNTRIES, AdditionalGuest, VehicleInfo, VEHICLE_TYPES } from "@/components/reservations/types";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";

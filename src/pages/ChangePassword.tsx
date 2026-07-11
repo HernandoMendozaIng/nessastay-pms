@@ -38,7 +38,7 @@ const ChangePassword = () => {
   const validation = validatePasswordStrength(newPassword);
   const passwordsMatch = newPassword === confirmPassword && newPassword.length > 0;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validation.valid) {
       toast.error("La contraseña no cumple los requisitos de seguridad");
@@ -50,9 +50,8 @@ const ChangePassword = () => {
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      const result = changePassword(currentPassword, newPassword);
-      setIsLoading(false);
+    try {
+      const result = await changePassword(currentPassword, newPassword);
 
       if (result.success) {
         toast.success("Contraseña actualizada exitosamente", {
@@ -64,7 +63,9 @@ const ChangePassword = () => {
           description: result.error,
         });
       }
-    }, 500);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const strengthChecks = [

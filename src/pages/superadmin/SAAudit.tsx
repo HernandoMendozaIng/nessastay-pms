@@ -2,18 +2,10 @@
 // NessaStay PMS — Super Admin: Auditoría de Credenciales
 // ============================================================
 
-import { useState, useMemo } from "react";
-import { SuperAdminLayout } from "@/components/SuperAdminLayout";
-import { GlassCard } from "@/components/GlassCard";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { MOCK_USERS, MOCK_TENANTS, MOCK_PROPERTIES } from "@/lib/mock-data/tenants";
+import { MOCK_TENANTS, MOCK_PROPERTIES } from "@/services/tenants.service";
 import { ROLE_LABELS, UserRole } from "@/lib/types/auth";
 import { useAuth } from "@/contexts/AuthContext";
-import { encryptAES256, DEFAULT_PASSWORD } from "@/lib/services/crypto-service";
+import { DEFAULT_PASSWORD_PLAIN } from "@/services/auth.service";
 import { ShieldAlert, Search, Users, Copy, KeyRound, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
 
@@ -62,10 +54,10 @@ const SAAudit = () => {
     setShowPasswordModal(true);
   };
 
-  const handleForceReset = () => {
+  const handleForceReset = async () => {
     if (!selectedUser) return;
-    resetUserPassword(selectedUser.id);
-    toast.success(`Credenciales restablecidas a default (${DEFAULT_PASSWORD})`, {
+    await resetUserPassword(selectedUser.id);
+    toast.success(`Credenciales restablecidas a default (${DEFAULT_PASSWORD_PLAIN})`, {
       description: "El usuario deberá cambiar la contraseña en su próximo inicio de sesión."
     });
     setTick(t => t + 1);
@@ -322,7 +314,7 @@ const SAAudit = () => {
               <div className="space-y-3 pb-2">
                 <Button variant="secondary" className="w-full gap-2 text-[12px] h-9" onClick={handleForceReset}>
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Restaurar a Default ({DEFAULT_PASSWORD})
+                  Restaurar a Default ({DEFAULT_PASSWORD_PLAIN})
                 </Button>
                 
                 <div className="relative">
