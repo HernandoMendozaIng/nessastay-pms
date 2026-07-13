@@ -1,4 +1,16 @@
-
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
+import { DashboardLayout } from "@/components/DashboardLayout";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AdminProperties from "./admin/AdminProperties";
+import AdminRooms from "./admin/AdminRooms";
+import AdminRates from "./admin/AdminRates";
+import AdminUsers from "./admin/AdminUsers";
+import AdminDocuments from "./admin/AdminDocuments";
+import AdminInvoicing from "./admin/AdminInvoicing";
+import { Building2, BedDouble, Tag, Users, FileText, Palette, ScrollText, Receipt } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { MOCK_SUBSCRIPTIONS } from "@/services/tenants.service";
 import { BILLING_CYCLE_LABELS } from "@/lib/services/pricing-engine";
 import { useTheme } from "@/components/ThemeProvider";
 

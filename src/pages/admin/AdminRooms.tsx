@@ -2,7 +2,18 @@
 // NessaStay PMS — Admin: Room Management + Upselling
 // ============================================================
 
-import { getSubscriptionByTenant } from "@/services/tenants.service";
+import { useState, useMemo } from "react";
+import { DashboardLayout } from "@/components/DashboardLayout";
+import { GlassCard } from "@/components/GlassCard";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { useAuth } from "@/contexts/AuthContext";
+import { MOCK_HOTEL_ROOMS, getSubscriptionByTenant } from "@/services/tenants.service";
 import { HotelRoom, RoomType, ROOM_TYPE_LABELS_ADMIN, PLAN_LABELS } from "@/lib/types/auth";
 import { EXTRA_ROOM_COST } from "@/lib/services/pricing-engine";
 import { BedDouble, Plus, Trash2, Pencil, AlertTriangle, TrendingUp, Phone } from "lucide-react";

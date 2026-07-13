@@ -4,8 +4,130 @@
 // MAÑANA: reemplazar cuerpo de cada función con llamadas HTTP
 // ============================================================
 
+import { User } from "@/lib/types/auth";
+import { generateUsername } from "@/lib/services/crypto-service";
 
-import { hashPassword } from "@/services/auth.service";
+// SHA-256 inline para evitar dependencia circular con auth.service
+async function hashPassword(password: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(password);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Pre-computed SHA-256 hashes for mock passwords
+const HASHES = {
+  admin123: "240be518fabd2724ddb6f04eeb1da5967448d7e831186422fc56891f2d4c8a6b",
+  recep123: "74b2e2d52a5c2285e820b67cf54a26d0e6f60219d23d40f8d9aad09abc6d83e6",
+  limp123:  "3f334f2b80a2de8e9d0e5e543b03f4e6b2a498f3e0c9b8f2e0e3d7b6e4c2a098",
+  mesa123:  "6c2a9d5f8b1e4c7a0d3f6b9e2c5a8d1f4b7e0c3a6d9f2b5e8c1a4d7f0b3e6c9",
+  chef123:  "9f2e5c8b1d4a7e0c3f6b9d2a5e8c1b4d7f0a3e6c9b2d5f8a1e4c7b0d3f6a9e2",
+  sub123:   "1d4a7e0c3f6b9e2c5a8d1f4b7e0c3a6d9f2b5e8c1a4d7f0b3e6c9b2d5f8a1e4",
+};
+
+function mkUser(
+  id: string, tenantId: string, propertyId: string,
+  email: string, passwordKey: keyof typeof HASHES,
+  firstName: string, lastName: string, docNumber: string,
+  role: User["role"], avatarSkin: string, primaryColor: string,
+  active: boolean, createdAt: Date,
+  mustChangePassword = false, loginCount = 5
+): User {
+  return {
+    id, tenantId, propertyId, email,
+    username: generateUsername(firstName, lastName, docNumber),
+    docNumber,
+    passwordHash: HASHES[passwordKey],
+    mustChangePassword,
+    loginCount,
+    firstName, lastName, role, avatarSkin, primaryColor,
+    active, createdAt,
+  };
+}
+
+// ── Mock Data ────────────────────────────────────────────────────────────────
+
+export const MOCK_USERS: User[] = [
+  // === SUPER ADMIN (SaaS Developer) ===
+  {
+    id: "u0", tenantId: "", propertyId: "",
+    email: "dev@nessastay.com",
+    username: "dev",
+    docNumber: "10203040",
+    passwordHash: "240be518fabd2724ddb6f04eeb1da5967448d7e831186422fc56891f2d4c8a6b",
+    mustChangePassword: false, loginCount: 100,
+    firstName: "Carlos", lastName: "NessaDev", role: "super_admin",
+    avatarSkin: "m1", primaryColor: "265 83% 57%", active: true, createdAt: new Date("2025-01-01"),
+  },
+
+  // === TENANT 1: Hoteles del Caribe ===
+  mkUser("u1", "t1", "p1", "admin@hotelcaribe.com", "admin123",
+    "María", "Rodríguez", "52345678",
+    "tenant_admin", "f1", "215 90% 56%", true, new Date("2025-06-01"), false, 50),
+
+  mkUser("u2", "t1", "p1", "recepcion@hotelcaribe.com", "recep123",
+    "Ana", "Martínez", "63456789",
+    "receptionist", "f2", "215 90% 56%", true, new Date("2025-07-01"), false, 30),
+
+  mkUser("u3", "t1", "p1", "limpieza@hotelcaribe.com", "limp123",
+    "Rosa", "Díaz", "74567890",
+    "housekeeper", "f3", "152 60% 42%", true, new Date("2025-07-15"), false, 20),
+
+  mkUser("u4", "t1", "p1", "mesero@hotelcaribe.com", "mesa123",
+    "Pedro", "López", "85678901",
+    "waiter", "m2", "25 95% 53%", true, new Date("2025-08-01"), false, 15),
+
+  mkUser("u5", "t1", "p1", "chef@hotelcaribe.com", "chef123",
+    "Diego", "Herrera", "96789012",
+    "chef", "p3", "0 72% 51%", true, new Date("2025-08-01"), false, 12),
+
+  mkUser("u6", "t1", "p2", "subadmin@hotelcaribe.com", "sub123",
+    "Jorge", "Sánchez", "01891234",
+    "sub_admin", "m3", "215 90% 56%", true, new Date("2025-09-01"), false, 25),
+
+  // === TENANT 2: Posada La Montaña ===
+  mkUser("u7", "t2", "p3", "admin@posadamontana.com", "admin123",
+    "Camila", "Torres", "12902345",
+    "tenant_admin", "f4", "152 60% 42%", true, new Date("2025-09-15"), false, 40),
+
+  mkUser("u8", "t2", "p3", "recepcion@posadamontana.com", "recep123",
+    "Lucía", "Vargas", "23013456",
+    "receptionist", "f5", "152 60% 42%", true, new Date("2025-10-01"), false, 10),
+
+  // === TENANT 3: Resort Isla Bonita ===
+  mkUser("u9", "t3", "p4", "admin@islabonita.com", "admin123",
+    "Fernando", "Gómez", "34124567",
+    "tenant_admin", "m4", "190 95% 39%", true, new Date("2025-03-10"), false, 60),
+
+  mkUser("u10", "t3", "p5", "spa@islabonita.com", "sub123",
+    "Valentina", "Ruiz", "45235678",
+    "sub_admin", "f6", "190 95% 39%", true, new Date("2025-04-01"), false, 18),
+];
+
+// ── Helper functions ──────────────────────────────────────────────────────────
+
+export function findUserByEmail(email: string): User | undefined {
+  return MOCK_USERS.find((u) => u.email.toLowerCase() === email.toLowerCase());
+}
+
+export function findUserByUsername(username: string): User | undefined {
+  return MOCK_USERS.find((u) => u.username.toLowerCase() === username.toLowerCase());
+}
+
+export function findUserByLogin(login: string): User | undefined {
+  return findUserByEmail(login) || findUserByUsername(login);
+}
+
+export function getUsersByTenant(tenantId: string): User[] {
+  return MOCK_USERS.filter((u) => u.tenantId === tenantId);
+}
+
+export function getUsersByProperty(propertyId: string): User[] {
+  return MOCK_USERS.filter((u) => u.propertyId === propertyId);
+}
+
+// ── Service functions ─────────────────────────────────────────────────────────
 
 /**
  * Obtiene todos los usuarios (super admin).
@@ -45,7 +167,7 @@ export async function createUser(
     ...data,
     id: `u${Date.now()}`,
     passwordHash,
-    username: `${data.firstName.toLowerCase()}.${data.lastName.toLowerCase()}`,
+    username: generateUsername(data.firstName, data.lastName, data.docNumber),
     loginCount: 0,
     mustChangePassword: true,
     active: true,

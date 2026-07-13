@@ -2,7 +2,16 @@
 // NessaStay PMS — Super Admin: Auditoría de Credenciales
 // ============================================================
 
+import { useState, useMemo } from "react";
+import { SuperAdminLayout } from "@/components/SuperAdminLayout";
+import { GlassCard } from "@/components/GlassCard";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { MOCK_TENANTS, MOCK_PROPERTIES } from "@/services/tenants.service";
+import { MOCK_USERS } from "@/services/users.service";
 import { ROLE_LABELS, UserRole } from "@/lib/types/auth";
 import { useAuth } from "@/contexts/AuthContext";
 import { DEFAULT_PASSWORD_PLAIN } from "@/services/auth.service";
@@ -74,7 +83,6 @@ const SAAudit = () => {
     const userRef = MOCK_USERS.find(u => u.id === selectedUser.id);
     if (userRef) {
       userRef.password = newPasswordValue.trim();
-      userRef.encryptedPassword = encryptAES256(userRef.password);
       userRef.mustChangePassword = true; // Force them to change it
       setTick(t => t + 1);
       toast.success("Contraseña sobrescrita exitosamente");

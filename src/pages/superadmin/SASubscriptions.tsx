@@ -2,7 +2,20 @@
 // NessaStay PMS — Super Admin: Subscriptions + Pricing Engine
 // ============================================================
 
-import { MOCK_TENANTS, MOCK_PROPERTIES } from "@/services/tenants.service";
+import { useState, useMemo, useEffect } from "react";
+import { SuperAdminLayout } from "@/components/SuperAdminLayout";
+import { GlassCard } from "@/components/GlassCard";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { Tenant, Subscription, FiscalData } from "@/lib/types/auth";
+import { MOCK_SUBSCRIPTIONS, MOCK_TENANTS, MOCK_PROPERTIES } from "@/services/tenants.service";
 import {
   calculateSubscriptionCost,
   calculateSupportCost,

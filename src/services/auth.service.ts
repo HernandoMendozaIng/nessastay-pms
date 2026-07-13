@@ -3,8 +3,8 @@
 // ============================================================
 // HOY: retorna datos mock con hashing SHA-256 (Web Crypto API)
 // MAÑANA: reemplazar el cuerpo de cada función con llamadas HTTP
-//         import { MOCK_USERS, findUserByLogin } from "@/services/users.service";
 import { getTenantById, getPropertyById } from "@/services/tenants.service";
+import { MOCK_USERS, findUserByLogin } from "@/services/users.service";
 import { User, Tenant, Property } from "@/lib/types/auth";
 
 // ─── Hashing de contraseñas (Web Crypto API — sin dependencias) ─────────────

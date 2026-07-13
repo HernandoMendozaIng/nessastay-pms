@@ -2,7 +2,11 @@
 // NessaStay PMS — Ticket Context v2 (usa tickets.service.ts)
 // ============================================================
 
-import { getPropertyById } from "@/services/tenants.service";
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
+import { Ticket, TicketPriority, TicketStatus } from "@/lib/types/auth";
+import { getAllTickets, createTicket as createTicketInService, updateTicketStatus as updateTicketStatusInService } from "@/services/tickets.service";
+import { getTenantById, getPropertyById } from "@/services/tenants.service";
+import { sendCriticalTicketAlert } from "@/lib/services/whatsapp-webhook";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface TicketContextType {

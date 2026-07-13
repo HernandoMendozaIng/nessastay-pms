@@ -4,7 +4,13 @@
 // MAÑANA: reemplazar cuerpo de cada función con llamadas HTTP
 // ============================================================
 
-
+import { HotelRoom, RoomRate } from "@/lib/types/auth";
+import {
+  MOCK_HOTEL_ROOMS,
+  MOCK_ROOM_RATES,
+  getRoomsByProperty,
+  getRatesByProperty,
+} from "@/services/tenants.service";
 
 // Estado mutable en memoria
 let rooms: HotelRoom[] = [...MOCK_HOTEL_ROOMS];

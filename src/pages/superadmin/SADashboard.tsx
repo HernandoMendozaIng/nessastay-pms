@@ -2,7 +2,10 @@
 // NessaStay PMS — Super Admin Dashboard (SaaS Metrics)
 // ============================================================
 
-import { MOCK_SUBSCRIPTIONS, MOCK_PROPERTIES } from "@/services/tenants.service";
+import { SuperAdminLayout } from "@/components/SuperAdminLayout";
+import { GlassCard } from "@/components/GlassCard";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { MOCK_TENANTS, MOCK_SUBSCRIPTIONS, MOCK_PROPERTIES } from "@/services/tenants.service";
 import { MOCK_USERS } from "@/services/users.service";
 import { MOCK_TICKETS } from "@/services/tickets.service";
 import { TrendingUp, Building2, Users, CreditCard, LifeBuoy, DollarSign } from "lucide-react";

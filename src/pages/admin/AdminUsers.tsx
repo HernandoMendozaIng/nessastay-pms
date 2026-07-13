@@ -3,6 +3,17 @@
 // ============================================================
 
 
+import { useState, useMemo, useEffect } from "react";
+import { GlassCard } from "@/components/GlassCard";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { useAuth } from "@/contexts/AuthContext";
+import { MOCK_PROPERTIES } from "@/services/tenants.service";
 import { User, UserRole, ROLE_LABELS } from "@/lib/types/auth";
 import { generateUsername } from "@/lib/services/crypto-service";
 import { DEFAULT_PASSWORD_PLAIN } from "@/services/auth.service";
@@ -19,14 +30,11 @@ const AdminUsers = () => {
 
   const [users, setUsers] = useState<User[]>([]);
 
-  // Load users
-  import("react").then((React) => {
-    React.useEffect(() => {
-      getUsersByTenantId(tenantId).then((data) => {
-        setUsers(data.filter(u => u.role !== "super_admin" && u.id !== session?.user.id));
-      });
-    }, [tenantId, session?.user.id]);
-  });
+  useEffect(() => {
+    getUsersByTenantId(tenantId).then((data) => {
+      setUsers(data.filter(u => u.role !== "super_admin" && u.id !== session?.user.id));
+    });
+  }, [tenantId, session?.user.id]);
   const [showCreate, setShowCreate] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
 
@@ -64,13 +72,6 @@ const AdminUsers = () => {
     setShowCreate(true);
   };
 
-  const handleSave = () => {
-    if (!formFirstName.trim() || !formLastName.trim() || !formDocNumber.trim() || !formPropertyId) {
-      toast.error("Completa todos los campos obligatorios");
-      return;
-    }
-
-    if (formDocNumber.replace(/\D/g, "").length < 4) {
   const handleSave = async () => {
     if (!formFirstName || !formLastName || !formDocNumber) {
       toast.error("Por favor completa los campos obligatorios");

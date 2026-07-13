@@ -2,7 +2,16 @@
 // NessaStay PMS — Super Admin: Tenant Management
 // ============================================================
 
-import { MOCK_PROPERTIES, MOCK_SUBSCRIPTIONS } from "@/services/tenants.service";
+import { useState } from "react";
+import { SuperAdminLayout } from "@/components/SuperAdminLayout";
+import { GlassCard } from "@/components/GlassCard";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { MOCK_TENANTS, MOCK_PROPERTIES, MOCK_SUBSCRIPTIONS } from "@/services/tenants.service";
 import { MOCK_USERS } from "@/services/users.service";
 import { Tenant, Property, User, Subscription, PLAN_LABELS } from "@/lib/types/auth";
 import { generateUsername } from "@/lib/services/crypto-service";

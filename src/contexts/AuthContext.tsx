@@ -8,7 +8,9 @@
 //  - Contraseñas NO se comparan en plaintext
 // ============================================================
 
-
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
+import { AuthSession, User, Tenant, Property, ROLE_PERMISSIONS, ROLE_LABELS } from "@/lib/types/auth";
+import { MOCK_USERS } from "@/services/users.service";
 import {
   loginUser,
   changeUserPassword,

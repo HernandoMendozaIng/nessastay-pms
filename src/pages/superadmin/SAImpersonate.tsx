@@ -2,7 +2,12 @@
 // NessaStay PMS — Super Admin: Impersonation
 // ============================================================
 
-import { MOCK_PROPERTIES } from "@/services/tenants.service";
+import { SuperAdminLayout } from "@/components/SuperAdminLayout";
+import { GlassCard } from "@/components/GlassCard";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
+import { MOCK_TENANTS, MOCK_PROPERTIES } from "@/services/tenants.service";
 import { MOCK_USERS } from "@/services/users.service";
 import { ROLE_LABELS } from "@/lib/types/auth";
 import { UserCog, LogIn, Building2 } from "lucide-react";

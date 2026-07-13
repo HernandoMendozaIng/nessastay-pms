@@ -2,7 +2,18 @@
 // NessaStay PMS — Admin: Tarifas del Hotel
 // ============================================================
 
-
+import { useState } from "react";
+import { DashboardLayout } from "@/components/DashboardLayout";
+import { GlassCard } from "@/components/GlassCard";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { useAuth } from "@/contexts/AuthContext";
+import { MOCK_ROOM_RATES } from "@/services/tenants.service";
 import { RoomRate, RateType, RATE_TYPE_LABELS, RoomType, ROOM_TYPE_LABELS_ADMIN } from "@/lib/types/auth";
 import { DollarSign, Plus, Trash2, Pencil, Tag, Calendar, Percent } from "lucide-react";
 import { toast } from "sonner";
