@@ -18,12 +18,12 @@ async function hashPassword(password: string): Promise<string> {
 
 // Pre-computed SHA-256 hashes for mock passwords
 const HASHES = {
-  admin123: "240be518fabd2724ddb6f04eeb1da5967448d7e831186422fc56891f2d4c8a6b",
-  recep123: "74b2e2d52a5c2285e820b67cf54a26d0e6f60219d23d40f8d9aad09abc6d83e6",
-  limp123:  "3f334f2b80a2de8e9d0e5e543b03f4e6b2a498f3e0c9b8f2e0e3d7b6e4c2a098",
-  mesa123:  "6c2a9d5f8b1e4c7a0d3f6b9e2c5a8d1f4b7e0c3a6d9f2b5e8c1a4d7f0b3e6c9",
-  chef123:  "9f2e5c8b1d4a7e0c3f6b9d2a5e8c1b4d7f0a3e6c9b2d5f8a1e4c7b0d3f6a9e2",
-  sub123:   "1d4a7e0c3f6b9e2c5a8d1f4b7e0c3a6d9f2b5e8c1a4d7f0b3e6c9b2d5f8a1e4",
+  admin123: "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9",
+  recep123: "5d37ed314cf2b5c8462b52b12cd512e2ac4a180e75598da4f12bfb0dea6d0a67",
+  limp123:  "95f541282488dc54a274ea646e4ae3d9cb0ee77da46a210d1b39892c7804b974",
+  mesa123:  "176cee9a82642c4228265cb210d131800d452cada087fd0f606a6be79cc624ab",
+  chef123:  "fa0990ab6f2ecfd562611cedad67152e8c1117f91c22d15094d1e242314243af",
+  sub123:   "e06c09f26c56332fb6a93e5efe538042ac1f90488153a041eed048e3d3fc6f96",
 };
 
 function mkUser(
@@ -55,7 +55,7 @@ export const MOCK_USERS: User[] = [
     email: "dev@nessastay.com",
     username: "dev",
     docNumber: "10203040",
-    passwordHash: "240be518fabd2724ddb6f04eeb1da5967448d7e831186422fc56891f2d4c8a6b",
+    passwordHash: "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9",
     mustChangePassword: false, loginCount: 100,
     firstName: "Carlos", lastName: "NessaDev", role: "super_admin",
     avatarSkin: "m1", primaryColor: "265 83% 57%", active: true, createdAt: new Date("2025-01-01"),
