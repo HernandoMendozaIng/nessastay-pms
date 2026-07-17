@@ -287,12 +287,12 @@ const Cashier = () => {
           <div className="space-y-2">
             <Input type="number" placeholder="Monto" value={tempAmount} onChange={(e) => setTempAmount(e.target.value)} />
             <Input placeholder="Concepto (Ej. Pago Reserva, Cobro Lavandería)" value={tempConcept} onChange={(e) => setTempConcept(e.target.value)} />
-            <Select value={tempMethod} onValueChange={(v) => setTempMethod(v as any)}>
+            <Select value={tempMethod} onValueChange={(v) => setTempMethod(v as "efectivo" | "tarjeta")}>
               <SelectTrigger><SelectValue/></SelectTrigger>
               <SelectContent><SelectItem value="efectivo">Efectivo</SelectItem><SelectItem value="tarjeta">Tarjeta/Datafono</SelectItem></SelectContent>
             </Select>
           </div>
-          <DialogFooter><Button onClick={() => handleRegisterMovement(openDialog as any)}>Registrar</Button></DialogFooter>
+          <DialogFooter><Button onClick={() => handleRegisterMovement(openDialog as "ingreso" | "egreso")}>Registrar</Button></DialogFooter>
         </DialogContent>
       </Dialog>
       <Dialog open={openDialog === "arqueo"} onOpenChange={(val) => !val && setOpenDialog("none")}>

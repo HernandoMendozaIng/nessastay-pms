@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,20 @@ const Login = () => {
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  // DEV NOTE: Las cuentas demo son visibles durante desarrollo.
+  // Ocultar antes del lanzamiento con el atajo Ctrl+Shift+D.
+  const [showDemo, setShowDemo] = useState(true);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') {
+        setShowDemo(prev => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,12 +198,13 @@ const Login = () => {
         </motion.div>
 
         {/* Quick Access */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35, duration: 0.5 }}
-          className="mt-4 liquid-glass ios-rounded p-4"
-        >
+        {showDemo && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1, duration: 0.3 }}
+            className="mt-4 liquid-glass ios-rounded p-4"
+          >
           <div className="flex items-center gap-2 mb-3">
             <Zap className="h-3.5 w-3.5 text-amber-500" />
             <span className="text-[12px] font-medium text-muted-foreground">
@@ -219,6 +234,7 @@ const Login = () => {
             </div>
           </ScrollArea>
         </motion.div>
+        )}
       </motion.div>
     </div>
   );

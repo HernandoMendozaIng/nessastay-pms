@@ -172,7 +172,7 @@ const RestaurantPOS = () => {
           {/* LEFT: Menu & Client Config */}
           <div className="lg:col-span-2 flex flex-col gap-3 overflow-hidden">
             <GlassCard className="p-2 border-primary/20">
-              <Tabs value={activeSession.type} onValueChange={(v) => updateActiveSession({ type: v as any, roomId: null })} className="w-full">
+              <Tabs value={activeSession.type} onValueChange={(v) => updateActiveSession({ type: v as "walkin"|"guest", roomId: null })} className="w-full">
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="walkin" className="gap-2 text-[12px]"><User className="h-3.5 w-3.5" /> Público General (Walk-In)</TabsTrigger>
                   <TabsTrigger value="guest" className="gap-2 text-[12px]"><BedDouble className="h-3.5 w-3.5" /> Huésped Alojado</TabsTrigger>

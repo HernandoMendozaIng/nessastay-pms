@@ -1,7 +1,8 @@
 import {
   CalendarDays, LogIn, Wallet, Sparkles, UtensilsCrossed,
   BookOpen, LifeBuoy, Settings, Sun, Moon, LayoutDashboard,
-  LogOut, Building2, Users, FileText, BedDouble, Tag,
+  LogOut, Building2, Users, FileText, BedDouble, Tag, ChefHat,
+  ShieldAlert, Layers, AppWindow, Database
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -14,6 +15,8 @@ import {
   SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
   SidebarFooter, SidebarHeader, useSidebar,
 } from "@/components/ui/sidebar";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { UserProfileCorner } from "./smart-workspace/UserProfileCorner";
 
 interface NavItem {
   title: string;
@@ -37,17 +40,19 @@ const mainItems: NavItem[] = [
 
 const opsItems: NavItem[] = [
   { title: "Housekeeping", url: "/app/housekeeping", icon: Sparkles, module: "housekeeping" },
-  { title: "Restaurante", url: "/app/restaurant", icon: UtensilsCrossed, module: "restaurant" },
+  { title: "Restaurante (POS)", url: "/app/restaurant", icon: UtensilsCrossed, module: "restaurant" },
+  { title: "Cocina (KDS)", url: "/app/kitchen", icon: ChefHat, module: "restaurant" },
 ];
 
 const systemItems: NavItem[] = [
   { title: "Bitácora", url: "/app/logbook", icon: BookOpen, module: "logbook" },
   { title: "Soporte", url: "/app/tickets", icon: LifeBuoy, module: "tickets" },
+  { title: "Informes", url: "/app/reports", icon: FileText, module: "reports" },
   { title: "Configuración", url: "/app/settings", icon: Settings, module: "settings" },
 ];
 
 export function AppSidebar() {
-  const { state } = useSidebar();
+  const { state, setOpen } = useSidebar();
   const collapsed = state === "collapsed";
   const location = useLocation();
   const navigate = useNavigate();
@@ -66,15 +71,52 @@ export function AppSidebar() {
   const visibleOpsItems = filterByPermission(opsItems);
   const visibleSystemItems = filterByPermission(systemItems);
 
-  const renderGroup = (label: string, items: NavItem[]) => {
+  const renderGroup = (label: string, items: NavItem[], GroupIcon: React.ElementType) => {
     if (items.length === 0) return null;
+
+    if (collapsed) {
+      return (
+        <HoverCard openDelay={0} closeDelay={150}>
+          <HoverCardTrigger asChild>
+            <div 
+              className="flex justify-center p-2 mb-2 w-full cursor-pointer rounded-xl hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors group"
+              onClick={() => setOpen(true)}
+            >
+               <GroupIcon className="h-[22px] w-[22px] text-muted-foreground group-hover:text-primary transition-colors" />
+            </div>
+          </HoverCardTrigger>
+          <HoverCardContent side="right" align="start" sideOffset={16} className="w-48 p-2 z-[100] shadow-xl">
+             <div className="text-[10px] font-bold uppercase tracking-[0.12em] mb-2 px-2 text-muted-foreground">{label}</div>
+             <div className="flex flex-col space-y-1">
+               {items.map(item => {
+                  const active = isActive(item.url);
+                  return (
+                    <NavLink
+                      to={item.url}
+                      key={item.url}
+                      end
+                      className={`flex items-center rounded-lg px-2.5 py-2 text-[13px] transition-all duration-200 ${
+                        active
+                          ? "bg-primary/10 text-primary font-medium"
+                          : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
+                      }`}
+                    >
+                       <item.icon className={`mr-2.5 h-[16px] w-[16px] ${active ? "text-primary" : ""}`} /> 
+                       {item.title}
+                    </NavLink>
+                  );
+               })}
+             </div>
+          </HoverCardContent>
+        </HoverCard>
+      );
+    }
+
     return (
       <SidebarGroup>
-        {!collapsed && (
-          <SidebarGroupLabel className="text-muted-foreground/60 text-[10px] uppercase tracking-[0.12em] font-medium px-3 mb-1">
-            {label}
-          </SidebarGroupLabel>
-        )}
+        <SidebarGroupLabel className="text-muted-foreground/60 text-[10px] uppercase tracking-[0.12em] font-medium px-3 mb-1">
+          {label}
+        </SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu>
             {items.map((item) => {
@@ -95,9 +137,7 @@ export function AppSidebar() {
                       <item.icon
                         className={`h-[18px] w-[18px] shrink-0 ${active ? "text-primary" : ""}`}
                       />
-                      {!collapsed && (
-                        <span className="ml-2.5 text-[13px]">{item.title}</span>
-                      )}
+                      <span className="ml-2.5 text-[13px]">{item.title}</span>
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -130,46 +170,39 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent className="px-2 mt-2">
-        {visibleAdminItems.length > 0 && renderGroup("Administración", visibleAdminItems)}
-        {renderGroup("Principal", visibleMainItems)}
-        {renderGroup("Operaciones", visibleOpsItems)}
-        {renderGroup("Sistema", visibleSystemItems)}
+        {visibleAdminItems.length > 0 && renderGroup("Administración", visibleAdminItems, ShieldAlert)}
+        {renderGroup("Principal", visibleMainItems, AppWindow)}
+        {renderGroup("Operaciones", visibleOpsItems, Layers)}
+        {renderGroup("Sistema", visibleSystemItems, Database)}
       </SidebarContent>
 
-      <SidebarFooter className="p-3 space-y-1">
-        <button
-          onClick={toggleTheme}
-          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-all duration-200 w-full"
-        >
-          {theme === "dark" ? (
-            <Sun className="h-[18px] w-[18px]" />
-          ) : (
-            <Moon className="h-[18px] w-[18px]" />
-          )}
-          {!collapsed && (
-            <span>{theme === "dark" ? "Modo Claro" : "Modo Oscuro"}</span>
-          )}
-        </button>
-        <button
-          onClick={() => {
-            logout();
-            navigate("/login");
-          }}
-          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] text-destructive hover:bg-destructive/10 transition-all duration-200 w-full"
-        >
-          <LogOut className="h-[18px] w-[18px]" />
-          {!collapsed && <span>Cerrar Sesión</span>}
-        </button>
-        {!collapsed && session && (
-          <div className="px-3 py-1.5 text-[11px] text-muted-foreground border-t border-border/30 mt-1 pt-2">
-            <div className="font-medium text-foreground text-[12px]">
-              {session.user.firstName} {session.user.lastName}
-            </div>
-            <div className="text-[10px] mt-0.5">
-              {ROLE_LABELS[session.user.role]}
-            </div>
-          </div>
-        )}
+      <SidebarFooter className="p-0">
+        <div className="px-3 pb-3 pt-2 space-y-1">
+          <button
+            onClick={toggleTheme}
+            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-all duration-200 w-full"
+          >
+            {theme === "dark" ? (
+              <Sun className="h-[18px] w-[18px]" />
+            ) : (
+              <Moon className="h-[18px] w-[18px]" />
+            )}
+            {!collapsed && (
+              <span>{theme === "dark" ? "Modo Claro" : "Modo Oscuro"}</span>
+            )}
+          </button>
+          <button
+            onClick={() => {
+              logout();
+              navigate("/login");
+            }}
+            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] text-destructive hover:bg-destructive/10 transition-all duration-200 w-full"
+          >
+            <LogOut className="h-[18px] w-[18px]" />
+            {!collapsed && <span>Cerrar Sesión</span>}
+          </button>
+        </div>
+        <UserProfileCorner collapsed={collapsed} />
       </SidebarFooter>
     </Sidebar>
   );

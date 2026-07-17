@@ -15,6 +15,7 @@ import {
   SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
   SidebarFooter, SidebarHeader, useSidebar,
 } from "@/components/ui/sidebar";
+import { UserProfileCorner } from "@/components/smart-workspace/UserProfileCorner";
 
 const saItems = [
   { title: "Dashboard SaaS", url: "/superadmin/dashboard", icon: LayoutDashboard },
@@ -31,7 +32,7 @@ export function SuperAdminSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
-  const { session, logout } = useAuth();
+  const { logout } = useAuth();
 
   const isActive = (path: string) => location.pathname === path;
 
@@ -95,35 +96,33 @@ export function SuperAdminSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-3 space-y-1">
-        <button
-          onClick={toggleTheme}
-          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-all duration-200 w-full"
-        >
-          {theme === "dark" ? (
-            <Sun className="h-[18px] w-[18px]" />
-          ) : (
-            <Moon className="h-[18px] w-[18px]" />
-          )}
-          {!collapsed && (
-            <span>{theme === "dark" ? "Modo Claro" : "Modo Oscuro"}</span>
-          )}
-        </button>
-        <button
-          onClick={() => {
-            logout();
-            navigate("/login");
-          }}
-          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] text-destructive hover:bg-destructive/10 transition-all duration-200 w-full"
-        >
-          <LogOut className="h-[18px] w-[18px]" />
-          {!collapsed && <span>Cerrar Sesión</span>}
-        </button>
-        {!collapsed && session && (
-          <div className="px-3 py-2 text-[11px] text-muted-foreground">
-            {session.user.firstName} {session.user.lastName}
-          </div>
-        )}
+      <SidebarFooter className="p-0">
+        <div className="px-3 pb-3 pt-2 space-y-1">
+          <button
+            onClick={toggleTheme}
+            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-all duration-200 w-full"
+          >
+            {theme === "dark" ? (
+              <Sun className="h-[18px] w-[18px]" />
+            ) : (
+              <Moon className="h-[18px] w-[18px]" />
+            )}
+            {!collapsed && (
+              <span>{theme === "dark" ? "Modo Claro" : "Modo Oscuro"}</span>
+            )}
+          </button>
+          <button
+            onClick={() => {
+              logout();
+              navigate("/login");
+            }}
+            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] text-destructive hover:bg-destructive/10 transition-all duration-200 w-full"
+          >
+            <LogOut className="h-[18px] w-[18px]" />
+            {!collapsed && <span>Cerrar Sesión</span>}
+          </button>
+        </div>
+        <UserProfileCorner collapsed={collapsed} />
       </SidebarFooter>
     </Sidebar>
   );

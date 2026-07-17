@@ -28,7 +28,7 @@ export interface RoomCleaningState {
 // ─── Estado mock en memoria ──────────────────────────────────────────────────
 // Se inicializa a partir de las habitaciones de la propiedad p1
 
-let MOCK_CLEANING_STATES: RoomCleaningState[] = [
+const MOCK_CLEANING_STATES: RoomCleaningState[] = [
   { roomId: "rm1", roomNumber: "101", floor: 1, type: "single", status: "dirty", lastUpdated: new Date() },
   { roomId: "rm2", roomNumber: "102", floor: 1, type: "double", status: "clean", lastUpdated: new Date() },
   { roomId: "rm3", roomNumber: "103", floor: 1, type: "double", status: "in_progress", assignedTo: "u3", lastUpdated: new Date() },

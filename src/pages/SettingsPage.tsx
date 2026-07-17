@@ -13,10 +13,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { MOCK_SUBSCRIPTIONS } from "@/services/tenants.service";
 import { BILLING_CYCLE_LABELS } from "@/lib/services/pricing-engine";
 import { useTheme } from "@/components/ThemeProvider";
+import { useSettings } from "@/hooks/useSettings";
 
 const SettingsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const defaultTab = searchParams.get("tab") || "properties";
+  const { settings, updateSettings } = useSettings();
+  const defaultTab = searchParams.get("tab") || settings.defaultTab;
   const [activeTab, setActiveTab] = useState(defaultTab);
   const { session, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -34,6 +36,7 @@ const SettingsPage = () => {
   const handleTabChange = (value: string) => {
     setActiveTab(value);
     setSearchParams({ tab: value });
+    updateSettings({ defaultTab: value });
   };
 
   return (
@@ -100,7 +103,7 @@ const SettingsPage = () => {
 
           <TabsContent value="theming" className="mt-0 outline-none">
             <div className="bg-card border border-border/40 rounded-xl p-6 max-w-2xl">
-              <h2 className="text-lg font-semibold mb-4">Personalización Visual</h2>
+              <h2 className="text-lg font-semibold mb-4">Personalización Visual y Preferencias</h2>
               
               <div className="space-y-6">
                 <div>
@@ -113,8 +116,34 @@ const SettingsPage = () => {
                   </button>
                 </div>
                 
-                <div className="pt-4 border-t border-border/40 text-muted-foreground text-[13px]">
-                  El motor de theming avanzado de colores primarios y avatares por rol está integrado en el código central. Esta pantalla sirve como base para futuros rediseños.
+                <div className="space-y-4 pt-4 border-t border-border/40">
+                  <h3 className="text-[14px] font-medium">Preferencias de Interfaz (Guardadas localmente)</h3>
+                  
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-muted/20 border border-border/40">
+                    <div>
+                      <p className="text-[13px] font-medium">Animaciones Fluidas</p>
+                      <p className="text-[11px] text-muted-foreground">Activar transiciones y efectos visuales avanzados.</p>
+                    </div>
+                    <button
+                      onClick={() => updateSettings({ animationsEnabled: !settings.animationsEnabled })}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${settings.animationsEnabled ? 'bg-primary' : 'bg-input'}`}
+                    >
+                      <span className={`pointer-events-none block h-4 w-4 rounded-full bg-background shadow-lg ring-0 transition-transform ${settings.animationsEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
+                    </button>
+                  </div>
+                  
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-muted/20 border border-border/40">
+                    <div>
+                      <p className="text-[13px] font-medium">Modo Compacto</p>
+                      <p className="text-[11px] text-muted-foreground">Reducir el espaciado en tablas y listas largas.</p>
+                    </div>
+                    <button
+                      onClick={() => updateSettings({ compactMode: !settings.compactMode })}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${settings.compactMode ? 'bg-primary' : 'bg-input'}`}
+                    >
+                      <span className={`pointer-events-none block h-4 w-4 rounded-full bg-background shadow-lg ring-0 transition-transform ${settings.compactMode ? 'translate-x-4' : 'translate-x-0'}`} />
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

@@ -91,7 +91,7 @@ const CheckIn = () => {
     // Set vehicles
     setVehicleInfo(Array.from({ length: res.vehicles }, () => ({ plate: "", brand: "", color: "", type: "car" as const })));
     
-    let docs = [...DEFAULT_DOCUMENTS.map((d) => ({ ...d }))];
+    const docs = [...DEFAULT_DOCUMENTS.map((d) => ({ ...d }))];
     if (acceptsPets && res.pets && res.pets > 0) {
       docs.push({ id: "pets", title: "Reglamento de Mascotas", signed: false });
     }

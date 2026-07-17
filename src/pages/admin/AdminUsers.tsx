@@ -12,9 +12,13 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyState } from "@/components/ui/empty-state";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { MOCK_PROPERTIES } from "@/services/tenants.service";
 import { User, UserRole, ROLE_LABELS } from "@/lib/types/auth";
+import { AVAILABLE_REPORTS, REPORT_CATEGORIES, ReportCategory } from "@/lib/types/reports";
 import { generateUsername } from "@/lib/services/crypto-service";
 import { DEFAULT_PASSWORD_PLAIN } from "@/services/auth.service";
 import { createUser, getUsersByTenantId, updateUser } from "@/services/users.service";
@@ -44,6 +48,7 @@ const AdminUsers = () => {
   const [formDocNumber, setFormDocNumber] = useState("");
   const [formRole, setFormRole] = useState<UserRole>("receptionist");
   const [formPropertyId, setFormPropertyId] = useState(tenantProperties[0]?.id || "");
+  const [formAllowedReports, setFormAllowedReports] = useState<string[]>([]);
 
   // Auto-generated username preview
   const autoUsername = useMemo(() => {
@@ -59,6 +64,7 @@ const AdminUsers = () => {
     setFormDocNumber("");
     setFormRole("receptionist");
     setFormPropertyId(tenantProperties[0]?.id || "");
+    setFormAllowedReports([]);
     setEditingUser(null);
   };
 
@@ -69,6 +75,7 @@ const AdminUsers = () => {
     setFormDocNumber(user.docNumber);
     setFormRole(user.role);
     setFormPropertyId(user.propertyId);
+    setFormAllowedReports(user.allowedReports || []);
     setShowCreate(true);
   };
 
@@ -84,12 +91,13 @@ const AdminUsers = () => {
         firstName: formFirstName,
         lastName: formLastName,
         role: formRole,
+        allowedReports: formRole === "receptionist" ? formAllowedReports : undefined,
       });
       if (success) {
         setUsers((prev) =>
           prev.map((u) =>
             u.id === editingUser.id
-              ? { ...u, firstName: formFirstName, lastName: formLastName, role: formRole }
+              ? { ...u, firstName: formFirstName, lastName: formLastName, role: formRole, allowedReports: formRole === "receptionist" ? formAllowedReports : undefined }
               : u
           )
         );
@@ -111,6 +119,7 @@ const AdminUsers = () => {
         role: formRole,
         avatarSkin: "m1",
         primaryColor: session?.user.primaryColor || "215 90% 56%",
+        allowedReports: formRole === "receptionist" ? formAllowedReports : undefined,
       });
 
       setUsers((prev) => [...prev, newUser]);
@@ -257,22 +266,41 @@ const AdminUsers = () => {
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive hover:text-destructive"
-                        onClick={() => handleDelete(user.id)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>¿Eliminar empleado?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Esta acción no se puede deshacer. El empleado {user.firstName} {user.lastName} perderá el acceso al sistema permanentemente.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDelete(user.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                              Eliminar
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </div>
                 );
               })}
               {users.length === 0 && (
-                <p className="text-center text-muted-foreground text-[13px] py-8">
-                  No hay empleados registrados
-                </p>
+                <EmptyState 
+                  icon={Users} 
+                  title="No hay empleados" 
+                  description="Aún no has registrado empleados en esta sede." 
+                />
               )}
             </div>
           </GlassCard>
@@ -360,6 +388,50 @@ const AdminUsers = () => {
                 </Select>
               </div>
             </div>
+
+            {formRole === "receptionist" && (
+              <div className="space-y-3 pt-2 border-t border-border/40">
+                <div>
+                  <Label className="text-[13px] font-semibold text-primary">Permisos de Informes</Label>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Selecciona qué informes podrá generar este recepcionista.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[200px] overflow-y-auto pr-2">
+                  {Object.entries(REPORT_CATEGORIES).map(([catKey, catName]) => {
+                    const catReports = AVAILABLE_REPORTS.filter(r => r.category === catKey);
+                    if (catReports.length === 0) return null;
+                    return (
+                      <div key={catKey} className="space-y-2">
+                        <p className="text-[11px] font-bold text-muted-foreground uppercase">{catName}</p>
+                        <div className="space-y-2">
+                          {catReports.map(report => (
+                            <div key={report.id} className="flex items-start space-x-2">
+                              <Checkbox 
+                                id={`chk-${report.id}`} 
+                                checked={formAllowedReports.includes(report.id)}
+                                onCheckedChange={(checked) => {
+                                  if (checked) {
+                                    setFormAllowedReports(prev => [...prev, report.id]);
+                                  } else {
+                                    setFormAllowedReports(prev => prev.filter(id => id !== report.id));
+                                  }
+                                }}
+                              />
+                              <div className="grid gap-0.5 leading-none mt-0.5">
+                                <label htmlFor={`chk-${report.id}`} className="text-[12px] font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer">
+                                  {report.name}
+                                </label>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setShowCreate(false); resetForm(); }}>Cancelar</Button>

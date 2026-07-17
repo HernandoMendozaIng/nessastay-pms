@@ -70,3 +70,29 @@ export interface POSOrder {
   dianInvoiceNumber?: string;
   createdAt: Date;
 }
+
+// ---- Kitchen Display System (KDS) ----
+export type KitchenTicketStatus = "pending" | "preparing" | "ready" | "delivered";
+
+export const KITCHEN_STATUS_LABELS: Record<KitchenTicketStatus, string> = {
+  pending: "Pendiente",
+  preparing: "Preparando",
+  ready: "Listo",
+  delivered: "Entregado",
+};
+
+export const KITCHEN_STATUS_COLORS: Record<KitchenTicketStatus, string> = {
+  pending: "bg-amber-500/20 border-amber-500/40 text-amber-700 dark:text-amber-400",
+  preparing: "bg-blue-500/20 border-blue-500/40 text-blue-700 dark:text-blue-400",
+  ready: "bg-green-500/20 border-green-500/40 text-green-700 dark:text-green-400",
+  delivered: "bg-muted/40 border-border/40 text-muted-foreground",
+};
+
+export interface KitchenTicket {
+  id: string;
+  sessionName: string;
+  items: { name: string; quantity: number; notes?: string }[];
+  status: KitchenTicketStatus;
+  createdAt: Date;
+  updatedAt: Date;
+}

@@ -53,7 +53,7 @@ const SAAudit = () => {
       result = result.filter((u) => u.role === filterRole);
     }
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
     return result.map(u => ({...u, _tick: tick})); // Force useMemo refresh if tick changes
   }, [search, filterTenant, filterRole, tick]);
 

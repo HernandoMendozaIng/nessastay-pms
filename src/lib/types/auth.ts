@@ -47,7 +47,8 @@ export type AppModule =
   | "logbook"
   | "tickets"
   | "settings"
-  | "change_password";
+  | "change_password"
+  | "reports";
 
 export type PermissionAction = "read" | "create" | "update" | "delete";
 
@@ -84,6 +85,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     { module: "tickets", actions: ["read", "create", "update"] },
     { module: "settings", actions: ["read", "update"] },
     { module: "change_password", actions: ["read", "update"] },
+    { module: "reports", actions: ["read", "create", "update", "delete"] },
   ],
   sub_admin: [
     { module: "admin_dashboard", actions: ["read"] },
@@ -101,6 +103,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     { module: "tickets", actions: ["read", "create", "update"] },
     { module: "settings", actions: ["read", "update"] },
     { module: "change_password", actions: ["read", "update"] },
+    { module: "reports", actions: ["read", "create", "update", "delete"] },
   ],
   receptionist: [
     { module: "dashboard", actions: ["read"] },
@@ -110,6 +113,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     { module: "tickets", actions: ["read", "create"] },
     { module: "logbook", actions: ["read", "create"] },
     { module: "change_password", actions: ["read", "update"] },
+    { module: "reports", actions: ["read"] },
   ],
   housekeeper: [
     { module: "dashboard", actions: ["read"] },
@@ -222,6 +226,7 @@ export interface User {
   primaryColor: string;
   active: boolean;
   createdAt: Date;
+  allowedReports?: string[];
 }
 
 // ---- Hotel Rooms ----

@@ -475,7 +475,7 @@ const Housekeeping = () => {
             </div>
             <div className="space-y-1.5">
               <Label>Prioridad</Label>
-              <Select value={tPriority} onValueChange={(v) => setTPriority(v as any)}>
+              <Select value={tPriority} onValueChange={(v) => setTPriority(v as "Baja"|"Media"|"Alta"|"Crítica")}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Baja">Baja</SelectItem>
