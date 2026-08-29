@@ -22,3 +22,15 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Este proyecto usa npm (package-lock.json). No commitear lockfiles de otros gestores.
+bun.lock
+bun.lockb
+
+# Salidas de herramientas (lint/tsc) — nunca commitear, solo generar localmente.
+eslint_output*.txt
+eslint_output*.json
+eslint_errors.json
+eslint_clean.txt
+lint_output.txt
+tsc_output.txt
