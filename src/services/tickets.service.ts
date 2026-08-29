@@ -125,7 +125,9 @@ export async function createTicket(data: {
   createdBy: string;
 }): Promise<Ticket> {
   const newTicket: Ticket = {
-    id: `tk${Date.now()}`,
+    // AUD-013: Date.now() solo puede colisionar entre dos creaciones en el mismo
+    // milisegundo; randomUUID() es resistente a colisiones sin dependencias nuevas.
+    id: `tk${crypto.randomUUID()}`,
     tenantId: data.tenantId,
     propertyId: data.propertyId,
     createdBy: data.createdBy,

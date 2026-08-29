@@ -14,6 +14,7 @@ import { Wallet, Plus, ArrowUpRight, ArrowDownRight, Calculator, CheckCircle2, H
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { FintechReceipt } from "@/components/FintechReceipt";
+import { calculateCashierBalance } from "@/lib/services/cashier-calculations";
 
 interface CashTransaction {
   id: string;
@@ -52,11 +53,13 @@ const Cashier = () => {
   
   const [physicalCash, setPhysicalCash] = useState<string>("");
 
-  const totalIngresos = transactions.filter(t => t.type === "ingreso").reduce((acc, t) => acc + t.amount, 0);
-  const totalEgresos = transactions.filter(t => t.type === "egreso").reduce((acc, t) => acc + t.amount, 0);
-  const theoreticalBalance = baseAmount + totalIngresos - totalEgresos;
+  // AUD-011: cálculo extraído a lib/services/cashier-calculations.ts para poder probarlo aislado.
   const declaredCash = Number(physicalCash) || 0;
-  const discrepancy = declaredCash - theoreticalBalance;
+  const { totalIngresos, totalEgresos, theoreticalBalance, discrepancy } = calculateCashierBalance(
+    baseAmount,
+    transactions,
+    declaredCash
+  );
 
   // Render for Administrators
   if (isAdmin) {

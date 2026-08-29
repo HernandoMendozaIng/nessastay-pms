@@ -121,20 +121,60 @@ export async function getReservations(_propertyId?: string): Promise<Reservation
 }
 
 /**
+ * AUD-012: comprueba si una habitación ya tiene una reservación activa que se
+ * solape con el rango [checkIn, checkOut). Las reservaciones canceladas no
+ * cuentan como ocupación. Función pura para poder testearla aislada de
+ * MOCK_RESERVATIONS y reutilizarla el día que exista un constraint real en BD.
+ */
+export function hasOverlap(
+  roomId: string,
+  checkIn: Date,
+  checkOut: Date,
+  reservations: Reservation[],
+  excludeReservationId?: string
+): boolean {
+  return reservations.some((r) => {
+    if (r.roomId !== roomId) return false;
+    if (r.status === "canceled") return false;
+    if (excludeReservationId && r.id === excludeReservationId) return false;
+    // Solapamiento de rangos semi-abiertos: un check-out el mismo día del
+    // check-in de otra reserva en la misma habitación NO es un conflicto.
+    return checkIn.getTime() < r.checkOut.getTime() && r.checkIn.getTime() < checkOut.getTime();
+  });
+}
+
+export interface CreateReservationResult {
+  success: boolean;
+  reservation?: Reservation;
+  error?: string;
+}
+
+/**
  * Crea una nueva reservación.
- * HOY: agrega al array en memoria.
- * MAÑANA: return apiClient.post("/reservations", data);
+ * HOY: agrega al array en memoria, rechazando solapamientos (AUD-012).
+ * MAÑANA: return apiClient.post("/reservations", data); — el backend debe
+ * reforzar esto también con un constraint de exclusión por rango de fechas,
+ * esta validación de aquí no basta por sí sola una vez haya usuarios concurrentes.
  */
 export async function createReservation(
   data: Omit<Reservation, "id">
-): Promise<Reservation> {
+): Promise<CreateReservationResult> {
   // MAÑANA: return apiClient.post("/reservations", data);
+  if (hasOverlap(data.roomId, data.checkIn, data.checkOut, MOCK_RESERVATIONS)) {
+    return {
+      success: false,
+      error: "Esta habitación ya tiene una reservación activa que se solapa con esas fechas.",
+    };
+  }
+
   const newReservation: Reservation = {
     ...data,
-    id: `res${Date.now()}`,
+    // AUD-013: Date.now() solo puede colisionar entre dos creaciones en el mismo
+    // milisegundo; randomUUID() es resistente a colisiones sin dependencias nuevas.
+    id: `res${crypto.randomUUID()}`,
   };
   MOCK_RESERVATIONS = [newReservation, ...MOCK_RESERVATIONS];
-  return newReservation;
+  return { success: true, reservation: newReservation };
 }
 
 /**

@@ -8,6 +8,30 @@
 
 import { MenuItem } from "@/lib/types/pos";
 
+// ─── Cálculo de totales de orden (AUD-011) ───────────────────────────────────
+// Antes vivía duplicado dentro de RestaurantPOS.tsx (y potencialmente Cashier.tsx),
+// sin forma de probarlo aislado. Cada ítem del menú tiene su propio taxRate
+// (8% comida, 19% bar), así que una orden mixta necesita sumar el impuesto
+// ítem por ítem, no aplicar una sola tasa al subtotal completo.
+
+export interface OrderTotalLineItem {
+  quantity: number;
+  unitPrice: number;
+  taxRate: number;
+}
+
+export interface OrderTotal {
+  subtotal: number;
+  tax: number;
+  total: number;
+}
+
+export function calculateOrderTotal(items: OrderTotalLineItem[]): OrderTotal {
+  const subtotal = items.reduce((acc, item) => acc + item.unitPrice * item.quantity, 0);
+  const tax = items.reduce((acc, item) => acc + item.unitPrice * item.quantity * item.taxRate, 0);
+  return { subtotal, tax, total: subtotal + tax };
+}
+
 // ─── Datos mock centralizados ────────────────────────────────────────────────
 // Movidos desde src/lib/mock-data/pos-menu.ts
 

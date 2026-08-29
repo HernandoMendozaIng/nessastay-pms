@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { MOCK_MENU } from "@/services/pos.service";
+import { MOCK_MENU, calculateOrderTotal } from "@/services/pos.service";
 import { MOCK_ROOMS, MOCK_RESERVATIONS } from "@/services/reservations.service";
 import {
   MenuItem, POSOrderItem, POSPaymentMethod,
@@ -52,9 +52,8 @@ const RestaurantPOS = () => {
   );
   const categories = Object.entries(MENU_CATEGORY_LABELS) as [MenuCategory, string][];
 
-  const subtotal = activeSession?.items.reduce((acc, item) => acc + item.unitPrice * item.quantity, 0) || 0;
-  const tax = activeSession?.items.reduce((acc, item) => acc + item.unitPrice * item.quantity * item.taxRate, 0) || 0;
-  const total = subtotal + tax;
+  // AUD-011: cálculo extraído a pos.service.ts para poder probarlo aislado.
+  const { subtotal, tax, total } = calculateOrderTotal(activeSession?.items ?? []);
 
   const updateActiveSession = (updates: Partial<POSSession>) => {
     setSessions(prev => prev.map(s => s.id === activeSessionId ? { ...s, ...updates } : s));
