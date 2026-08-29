@@ -7,8 +7,9 @@ Hecho: inventario real del stack, corrección de la asunción de Firebase, matri
 
 ## Fase 1 — Higiene y base para trabajar en equipo (corto plazo, no bloquea nada más)
 - ✅ Resuelto: AUD-001 (un solo lockfile, `package-lock.json`) y AUD-007 (archivos sueltos de la raíz limpiados), `.gitignore` actualizado para que no vuelvan.
-- Pendiente: revisar y decidir conscientemente AUD-003 (reglas de lint desactivadas en el WIP actual) antes de commitear.
-- Pendiente: CI mínimo (AUD-002): lint + typecheck + test + build en cada PR.
+- ✅ CI mínimo (AUD-002): `.github/workflows/ci.yml` — lint + typecheck + test + build en cada PR y push a main. Validado en un checkout limpio real (worktree temporal), no solo "se ve bien" en el archivo.
+- ✅ AUD-014 (dependencias): `npm audit fix` resolvió 17 de 21 vulnerabilidades sin cambios de versión mayor. Quedan 4 atadas a react-router v6→v7 (breaking, pendiente como tarea propia).
+- **Pendiente, sigue sin resolverse — es de Juanj020, no mío decidirlo:** AUD-003 (reglas de lint desactivadas en su WIP). De hecho ahora hay más contexto: correr el CI recién creado contra su WIP (aunque sea localmente) mostró que sus archivos de test nuevos (`ReportCenter.test.tsx`, `ReportViewer.test.tsx`) tienen 5 errores reales de `@typescript-eslint/no-explicit-any` — el pipeline los va a bloquear el día que abra un PR con ellos. Vale la pena que lo sepa antes de llegar a ese punto.
 
 ## Fase 2 — Terminar de estabilizar la UI sobre la capa de servicios ✅ (cerrada el 29 de agosto)
 Esto era continuar el plan que ya estaba en marcha, no uno nuevo. Los 4 objetivos que se planteó esta fase están cumplidos:

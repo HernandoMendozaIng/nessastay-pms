@@ -144,6 +144,18 @@ Ambas reemplazan el cálculo original línea por línea (mismo resultado, ahora 
 **Estado:** **Corregido en 2 de las 5 ubicaciones** — `reservations.service.ts` y `tickets.service.ts`, que no estaban en ningún WIP en curso. `rooms.service.ts` y `users.service.ts` quedan pendientes a propósito: ambos están en medio del diff sin commitear de Juanj020, y tocarlos ahora arriesga un conflicto de merge con trabajo ajeno. Se corrigen en cuanto ese WIP se cierre.
 **Prueba:** `Promise.all` creando dos registros en el mismo tick y confirmando ids distintos — ya está escrito y en verde para `reservations.service.ts` y `tickets.service.ts` (`regresión AUD-013` en sus respectivos archivos de test).
 
+### AUD-014 — Dependencias con vulnerabilidades conocidas (punto 20 del checklist original)
+**Categoría:** SECURITY / DEPENDENCIES · **Severidad:** ALTO (por el conteo), pero mayormente en dependencias de build, no de runtime en producción
+**Ubicación:** `package-lock.json`
+**Problema:** `npm audit` reportó 21 vulnerabilidades (1 crítica en `vitest`, 16 altas — incluyendo `vite`, `rollup`, `react-router`, `postcss`, `ws`, `lodash`, `nanoid`, `glob`, entre otras — 3 moderadas, 1 baja). La mayoría son herramientas de build/test (vite, vitest, rollup), no código que corra en el navegador del usuario final — pero eso no las vuelve irrelevantes, especialmente cuando alguna toca el dev server.
+**Recomendación:** No hacer `npm audit fix --force` ni actualizar todo a ciegas — el propio encargo original lo pide explícitamente. Primero lo que se pueda arreglar sin saltos de versión mayor, verificado contra la suite completa.
+**Estado:** **17 de 21 corregidas.** `npm audit fix` (sin `--force`) las resolvió todas dentro de los rangos semver que ya estaban en `package.json` — no cambió ni una línea de `package.json`, solo `package-lock.json`. Lo validé en un worktree temporal aislado (`git worktree add`, no toqué el árbol principal hasta confirmar) corriendo lint + typecheck + test + build ahí, los 4 en verde, antes de aplicar el mismo lockfile al árbol de trabajo real y volver a verificar ahí también.
+
+Quedan **4 (3 moderadas, 1 alta)**, todas atadas a `react-router` — la única forma de resolverlas es saltar de v6 a v7, un cambio de versión mayor que implica migración real de código (APIs que cambian entre versiones), no algo para meter dentro de un commit de "fix de dependencias". Queda como tarea propia, pendiente.
+
+**Hallazgo colateral:** al correr `npm run lint` completo contra el árbol de trabajo real (con el WIP de Juanj020 encima, algo que no había hecho antes — solo había lintado archivos puntuales), aparecieron 5 errores reales de `@typescript-eslint/no-explicit-any` en `src/pages/reports/__tests__/ReportCenter.test.tsx` y `ReportViewer.test.tsx` — archivos de Juanj020, sin commitear. No los toqué. Pero confirma que el pipeline de CI (AUD-002, ya commiteado) va a hacer su trabajo el día que él suba ese WIP en un PR: lo va a bloquear hasta que se corrijan esos `any`.
+**Prueba:** `npm audit` (0 vulnerabilidades altas/críticas después del fix, salvo las 4 de react-router documentadas como pendientes) y las 4 verificaciones (lint/typecheck/test/build) repetidas en worktree limpio y en árbol principal.
+
 ---
 
 ## 4. Lo que queda fuera de esta primera pasada, a propósito
