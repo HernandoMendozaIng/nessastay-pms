@@ -37,3 +37,38 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    # AUD-015: primer job E2E del proyecto. La descarga de Chromium nunca
+    # pudo verificarse en el entorno de desarrollo local (sandbox sin acceso
+    # de red normal) — esta es la primera vez que e2e/login.spec.ts corre
+    # de verdad contra un navegador. Si falla aquí, no asumir que es el
+    # entorno: revisar el test.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        run: npx playwright test
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

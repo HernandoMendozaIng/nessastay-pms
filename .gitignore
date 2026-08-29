@@ -34,3 +34,7 @@ eslint_errors.json
 eslint_clean.txt
 lint_output.txt
 tsc_output.txt
+
+# Salidas de Playwright (AUD-015)
+playwright-report/
+test-results/
