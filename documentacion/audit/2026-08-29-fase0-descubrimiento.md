@@ -156,6 +156,25 @@ Quedan **4 (3 moderadas, 1 alta)**, todas atadas a `react-router` — la única 
 **Hallazgo colateral:** al correr `npm run lint` completo contra el árbol de trabajo real (con el WIP de Juanj020 encima, algo que no había hecho antes — solo había lintado archivos puntuales), aparecieron 5 errores reales de `@typescript-eslint/no-explicit-any` en `src/pages/reports/__tests__/ReportCenter.test.tsx` y `ReportViewer.test.tsx` — archivos de Juanj020, sin commitear. No los toqué. Pero confirma que el pipeline de CI (AUD-002, ya commiteado) va a hacer su trabajo el día que él suba ese WIP en un PR: lo va a bloquear hasta que se corrijan esos `any`.
 **Prueba:** `npm audit` (0 vulnerabilidades altas/críticas después del fix, salvo las 4 de react-router documentadas como pendientes) y las 4 verificaciones (lint/typecheck/test/build) repetidas en worktree limpio y en árbol principal.
 
+### AUD-015 — Playwright estaba roto, no solo "sin tests"
+**Categoría:** QA · **Severidad:** MEDIO
+**Ubicación:** `playwright.config.ts`, `playwright-fixture.ts`
+**Problema:** `AUDITORIA.md` (junio 2026) decía "Playwright configurado, 0 tests" — pero al intentar correr `npx playwright test --list` para escribir el primer test E2E, falló de inmediato: `Cannot find package 'lovable-agent-playwright-config'`. Ese paquete no está en `package.json` ni instalado — es un resto de cuando el proyecto se generó en Lovable.dev, nunca adaptado para correr fuera de esa plataforma. No es que faltaran tests: la herramienta no arrancaba.
+**Impacto:** Nadie podía haber escrito un test E2E hasta ahora aunque lo hubiera intentado — el comando fallaba antes de llegar a ejecutar nada.
+**Recomendación:** Reemplazar por `defineConfig`/`devices` de `@playwright/test` directo (sí es una dependencia real del proyecto), con `webServer` apuntando a `npm run dev` para que Playwright levante el servidor solo.
+**Estado:** **Config corregida y verificada. La ejecución de los tests, NO verificada — hay que decirlo con esa honestidad exacta.** `playwright.config.ts` y `playwright-fixture.ts` reescritos sobre `@playwright/test`. Primer test E2E real del proyecto: `e2e/login.spec.ts` — 6 casos (login exitoso con redirect por rol, super_admin a su propio dashboard, contraseña incorrecta, usuario inexistente, acceso rápido demo, ruta protegida sin sesión redirige a `/login`). Se eligió login porque no depende de datos mock que cambien entre módulos y ninguno de sus archivos (`Login.tsx`, `AuthContext.tsx`, `ProtectedRoute.tsx`) está en el WIP de Juanj020.
+
+Lo que sí se verificó de verdad:
+- `npx playwright test --list` — carga la config sin errores y descubre los 6 tests (antes ni siquiera llegaba a esto).
+- `e2e/**`, `playwright.config.ts` y `playwright-fixture.ts` no estaban incluidos en ningún `tsconfig` — el primer `tsc --noEmit` que corrí después de escribir el test dio "sin errores" pero era un falso negativo, no estaba revisando esos archivos para nada. Se corrigió agregándolos a `tsconfig.node.json`, y confirmé con `tsc --listFiles` que ahora sí forman parte de la compilación real. Con eso, typecheck limpio de verdad.
+- `npx eslint` sobre los 3 archivos: limpio.
+- La suite de Vitest (135 tests) sigue en verde después de estos cambios.
+
+Lo que **NO** se pudo verificar: que los 6 tests realmente pasen contra un navegador. Después de 6 intentos distintos (con y sin `--with-deps`, en foreground y background, limpiando cache y lockfiles atascados de intentos previos), la descarga de Chromium nunca terminó en este entorno — se corta siempre después de unos cientos de KB, sea cual sea la estrategia. Es el mismo tipo de límite que Docker/psql más temprano en esta sesión: una restricción real del sandbox, no algo que se arregle reintentando distinto. Probé además usar un binario de Chromium que sí se había descargado completo en un intento anterior, pero resultó estar corrupto (el `Framework` interno faltaba) — típico de una descarga interrumpida a medias.
+
+**Esto significa:** el archivo de test está escrito con cuidado (revisé `Login.tsx` línea por línea para los selectores e IDs reales, no adivinando), pero nadie —ni yo, ni el CI todavía— ha confirmado que efectivamente pase. La próxima persona (Hernando, Juanj020, o el pipeline de CI en GitHub Actions, que sí tiene una máquina con acceso de red normal) tiene que correr `npx playwright test` una vez y confirmar el resultado antes de asumir que este test funciona.
+**Prueba:** `npx playwright test --list` (6/6 descubiertos), `tsc --listFiles` (confirmado que se compila), `npm run lint`, `npm run test` — todo limpio. `npx playwright test` (ejecución real contra navegador) — pendiente, bloqueado por el entorno.
+
 ---
 
 ## 4. Lo que queda fuera de esta primera pasada, a propósito
