@@ -53,7 +53,9 @@ export async function updateRoomActive(
 export async function createRoom(
   data: Omit<HotelRoom, "id">
 ): Promise<HotelRoom> {
-  const newRoom: HotelRoom = { ...data, id: `rm${Date.now()}` };
+  // AUD-013: Date.now() solo puede colisionar entre dos creaciones en el mismo
+  // milisegundo; randomUUID() es resistente a colisiones sin dependencias nuevas.
+  const newRoom: HotelRoom = { ...data, id: `rm${crypto.randomUUID()}` };
   rooms = [newRoom, ...rooms];
   return newRoom;
 }
@@ -95,7 +97,9 @@ export async function updateRate(
  * MAÑANA: return apiClient.post(`/properties/${propertyId}/rates`, data);
  */
 export async function createRate(data: Omit<RoomRate, "id">): Promise<RoomRate> {
-  const newRate: RoomRate = { ...data, id: `rate${Date.now()}` };
+  // AUD-013: Date.now() solo puede colisionar entre dos creaciones en el mismo
+  // milisegundo; randomUUID() es resistente a colisiones sin dependencias nuevas.
+  const newRate: RoomRate = { ...data, id: `rate${crypto.randomUUID()}` };
   rates = [newRate, ...rates];
   return newRate;
 }

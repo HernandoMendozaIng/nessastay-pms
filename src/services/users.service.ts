@@ -165,7 +165,9 @@ export async function createUser(
   const passwordHash = await hashPassword(data.password);
   const newUser: User = {
     ...data,
-    id: `u${Date.now()}`,
+    // AUD-013: Date.now() solo puede colisionar entre dos creaciones en el mismo
+    // milisegundo; randomUUID() es resistente a colisiones sin dependencias nuevas.
+    id: `u${crypto.randomUUID()}`,
     passwordHash,
     username: generateUsername(data.firstName, data.lastName, data.docNumber),
     loginCount: 0,
