@@ -74,3 +74,16 @@ Revisando el WIP a fondo (Hernando pidió el resumen completo) salió algo que J
 **Para Juanj020 específicamente:** al correr el typecheck ya corregido, tu test nuevo `src/services/__tests__/users.service.test.ts` (commit `2aad397`) tiene 2 errores reales — el objeto que le pasas a `createUser()` en los tests le falta la propiedad `mustChangePassword`, que el tipo `Omit<User, ...>` exige. No es nada grave, pero tu propio `tsc`/`npm run test` tampoco te lo habría mostrado con este mismo bug, así que probablemente no lo sabías.
 
 **Contexto más amplio, no solo tuyo:** el árbol commiteado completo (sin el WIP de Hernando) tiene 24 errores de TypeScript reales repartidos en código que no es de esta sesión — `FintechReceipt.tsx`, `RestaurantPOS.tsx` (usa `Room.number`, que no existe, es `Room.name`), `ReportViewer.tsx` (usa `session.user.name`, que no existe, es `firstName`/`lastName`), y otros. Es deuda que viene de antes, recién visible ahora que el typecheck funciona de verdad. La próxima corrida del CI en GitHub Actions va a fallar el paso de typecheck por esto — es esperado, no una regresión nueva. Cómo priorizar arreglarlos es una decisión de Hernando y tuya, no algo que se resuelva solo.
+
+---
+
+## 2026-08-31 (cuarta actualización) — el WIP huérfano se revisó, se corrigió y se commiteó
+
+Hernando pidió el resumen completo del WIP y luego "solucionalo". Se hizo — commit `380f5c3`, pusheado. Resumen para los dos:
+
+- Tenía valor real: arreglaba 5 páginas admin sin `DashboardLayout` en su ruta directa, y el bug de `session.user.name` en `ReportViewer.tsx` (mismo tipo de bug que salió en AUD-016).
+- Pero también tenía sus propios bugs (imports rotos, un mismatch de tipos en `reports.service.ts` entre `ReportFilters.dateFrom/dateTo` real y `startDate/endDate` que nunca existieron) y un bug arquitectónico: esas 5 páginas admin también son pestañas dentro de `SettingsPage.tsx`, que ya tiene su propio `DashboardLayout` — agregarles uno propio habría anidado un sidebar dentro de otro. Se movió el `DashboardLayout` a las rutas directas en `App.tsx` en vez de dentro de cada componente, así funciona en los dos contextos.
+- AUD-003 quedó resuelto de una vez: se comprobó que la regla de lint que el WIP apagaba puede quedarse en `"warn"` sin romper nada — no hacía falta apagarla.
+- Todo verificado antes de commitear: 138/138 tests, typecheck limpio en todo lo tocado (los 18 errores preexistentes de AUD-016 siguen ahí, documentados, sin tocar), lint 100% limpio, build limpio.
+
+El origen del WIP sigue sin confirmarse (la hipótesis de Lovable.dev sigue siendo solo eso, una hipótesis) — pero ya no importa tanto: está revisado, corregido, y es parte del historial de `main` con su propio commit, no un misterio suelto en un disco.
