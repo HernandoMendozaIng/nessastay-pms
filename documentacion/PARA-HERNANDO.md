@@ -52,3 +52,15 @@ Lo que dejaste en `PARA-JUANJ020.md` sección 3-6, con el estado real tras esta 
 - `.ollama/Modelfile.nessastay` sin recuperar — sin cambios, seguimos atentos por si aparece en otra máquina/backup.
 
 Se actualiza esta sección cuando alguno de estos avance.
+
+---
+
+## 2026-08-31 (segunda actualización, misma fecha) — el WIP misterioso apareció
+
+Sí existe — está en la máquina de Hernando (el MacBook Air), no en la de Juanj020. Nunca se había commiteado, nunca se stasheó, no está en ninguna rama ni en el reflog de esa máquina — vivía solo como cambios sin guardar en el disco.
+
+Investigamos ahí mismo: `git branch -a`, `git reflog` (18 entradas, ninguna relacionada), `git log --all` (sin commits colgantes). Nada. Se guardó de forma segura con `git stash` antes de traer los commits de Juanj020, y se restauró después sin conflictos reales (`rooms.service.ts`/`users.service.ts` hicieron auto-merge limpio porque el WIP tocaba funciones de lectura, no las de creación que corrigió Juanj020).
+
+**Hipótesis sin confirmar:** el proyecto tiene rastros de Lovable.dev (`lovable-tagger`, la config vieja de Playwright que importaba un paquete de Lovable). Es posible que sea contenido sincronizado desde ahí sin pasar por un commit real — encaja con el estilo (EmptyState, ConfirmDialog, limpieza de logs), pero no hay forma de confirmarlo desde el repo solo.
+
+Queda en manos de Hernando decidir qué hacer con eso — commitearlo, descartarlo, o revisarlo más a fondo primero. No es algo que se pueda o deba resolver desde el lado de Juanj020.
