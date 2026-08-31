@@ -29,8 +29,26 @@ Verificado: `npm run test` (126/126, antes 119/119), `npx tsc --noEmit` limpio, 
 
 **AUD-013 queda cerrado en las 5 ubicaciones originales** (`reservations.service.ts`, `tickets.service.ts` por ti; `rooms.service.ts` ×2, `users.service.ts` por esta sesión).
 
+### AUD-015 cerrado de verdad — el test de login sí pasa
+
+Corrimos `npx playwright test` contra un navegador real (esta máquina sí tiene red normal, Chromium se descargó completo: 111.5 MiB sin cortes). Primer resultado: **6/6 fallaron**, pero no por el test — `#login` nunca aparecía en pantalla.
+
+Diagnóstico: `canvas-confetti` está bien declarado en `package.json` y en `package-lock.json`, pero no estaba físicamente instalado en `node_modules` de esta máquina (instalación local incompleta/parcial, no un problema del lockfile ni del código). Como `App.tsx` importa `AchievementPopup` de forma global (línea 80, fuera de cualquier ruta condicional), y `AchievementPopup` importa `canvas-confetti`, Vite tiraba un 500 al transformar ese módulo y **ninguna** página cargaba, ni siquiera `/login`.
+
+Arreglo: `npm ci` (tras cerrar el proceso de `vite dev` que tenía bloqueado `esbuild.exe`). No hubo que tocar `package.json` ni `package-lock.json` — coincidían entre sí, solo faltaba sincronizar `node_modules`. Confirmado con `ls node_modules/canvas-confetti` antes/después.
+
+Con eso: **6/6 tests de `e2e/login.spec.ts` pasan contra Chromium real.** El test que escribiste estaba bien escrito desde el principio — el bloqueo era 100% de entorno, como sospechabas.
+
+**Lección para el equipo:** si alguna vez la app entera muestra pantalla en blanco o falla en cargar cualquier ruta (no solo una), antes de sospechar del código, correr `npm ci` — un `node_modules` desincronizado con el lockfile puede tumbar toda la app por una sola dependencia que un componente cualquiera importe de forma global.
+
 ---
 
-## Pendiente real, sin cambios desde tu última entrega
+## Pendiente real (actualizado 31/08/2026)
 
-Para no duplicar: lo que sigue abierto es exactamente lo que dejaste en `PARA-JUANJ020.md` sección 3-6 (ADRs por confirmar, Supabase real por crear, Playwright sin verificar contra navegador, `.ollama/Modelfile.nessastay` sin recuperar). Se actualiza esta sección cuando alguno de esos avance.
+Lo que dejaste en `PARA-JUANJ020.md` sección 3-6, con el estado real tras esta sesión:
+- ADR-001/007/008 por confirmar entre Juanj020 y tú — sin cambios, sigue siendo decisión de negocio.
+- Proyecto Supabase real por crear — sin cambios, acción humana no delegable.
+- ~~Playwright sin verificar contra navegador~~ — **cerrado, ver arriba.**
+- `.ollama/Modelfile.nessastay` sin recuperar — sin cambios, seguimos atentos por si aparece en otra máquina/backup.
+
+Se actualiza esta sección cuando alguno de estos avance.
