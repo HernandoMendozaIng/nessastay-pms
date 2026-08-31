@@ -64,3 +64,13 @@ Investigamos ahí mismo: `git branch -a`, `git reflog` (18 entradas, ninguna rel
 **Hipótesis sin confirmar:** el proyecto tiene rastros de Lovable.dev (`lovable-tagger`, la config vieja de Playwright que importaba un paquete de Lovable). Es posible que sea contenido sincronizado desde ahí sin pasar por un commit real — encaja con el estilo (EmptyState, ConfirmDialog, limpieza de logs), pero no hay forma de confirmarlo desde el repo solo.
 
 Queda en manos de Hernando decidir qué hacer con eso — commitearlo, descartarlo, o revisarlo más a fondo primero. No es algo que se pueda o deba resolver desde el lado de Juanj020.
+
+---
+
+## 2026-08-31 (tercera actualización, misma fecha) — AUD-016, para Juanj020 en particular
+
+Revisando el WIP a fondo (Hernando pidió el resumen completo) salió algo que Juan necesita saber directamente: **`npm run typecheck` nunca revisó nada, en ninguna sesión, tuya ni la de Hernando.** El detalle completo está en `audit/2026-08-29-fase0-descubrimiento.md` sección 8 — resumen corto: `tsconfig.json` raíz es un "solution config" y `tsc --noEmit` sin `-p` explícito no construye las referencias, revisa 0 archivos. Ya está corregido en `package.json` (commit `b9cb065`, pusheado).
+
+**Para Juanj020 específicamente:** al correr el typecheck ya corregido, tu test nuevo `src/services/__tests__/users.service.test.ts` (commit `2aad397`) tiene 2 errores reales — el objeto que le pasas a `createUser()` en los tests le falta la propiedad `mustChangePassword`, que el tipo `Omit<User, ...>` exige. No es nada grave, pero tu propio `tsc`/`npm run test` tampoco te lo habría mostrado con este mismo bug, así que probablemente no lo sabías.
+
+**Contexto más amplio, no solo tuyo:** el árbol commiteado completo (sin el WIP de Hernando) tiene 24 errores de TypeScript reales repartidos en código que no es de esta sesión — `FintechReceipt.tsx`, `RestaurantPOS.tsx` (usa `Room.number`, que no existe, es `Room.name`), `ReportViewer.tsx` (usa `session.user.name`, que no existe, es `firstName`/`lastName`), y otros. Es deuda que viene de antes, recién visible ahora que el typecheck funciona de verdad. La próxima corrida del CI en GitHub Actions va a fallar el paso de typecheck por esto — es esperado, no una regresión nueva. Cómo priorizar arreglarlos es una decisión de Hernando y tuya, no algo que se resuelva solo.
