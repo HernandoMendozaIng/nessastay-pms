@@ -12,6 +12,8 @@ No es documentación aspiracional. Cada documento aquí está basado en el códi
 - **`/documentacion/sire`** — Investigación sobre SIRE (Migración Colombia) y cómo se diseñó la integración.
 - **`/documentacion/accounting`** — Investigación sobre DIAN, facturación electrónica e IVA aplicable a hoteles.
 - **`/documentacion/roadmap.md`** — El plan de trabajo dividido en fases, ajustado a la realidad del proyecto (que hoy es 100% frontend, sin backend).
+- **`/documentacion/architecture/coding-standards.md`** — Estándar de nomenclatura y estructura de código, basado en las convenciones que ya predominan en el proyecto, no inventado desde cero.
+- **`/documentacion/PARA-JUANJ020.md`** — Lo que quedó pendiente de esta sesión y le toca decidir o revisar a él específicamente (no algo que yo debía resolver por él).
 
 ## Punto de partida importante
 
