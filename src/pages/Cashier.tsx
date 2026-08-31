@@ -14,6 +14,8 @@ import { Wallet, Plus, ArrowUpRight, ArrowDownRight, Calculator, CheckCircle2, H
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { FintechReceipt } from "@/components/FintechReceipt";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { calculateCashierBalance } from "@/lib/services/cashier-calculations";
 
 interface CashTransaction {
@@ -31,11 +33,7 @@ const Cashier = () => {
   const { session } = useAuth();
   const isAdmin = session?.user?.role === "super_admin" || session?.user?.role === "tenant_admin";
   
-  useEffect(() => {
-    if (isAdmin) {
-      console.log(`✅ [QA TEST 5] Admin abre ruta /cashier. Vista cargada: [Dashboard Consolidado Financiero]. Usuario: ${session?.user.role}`);
-    }
-  }, [isAdmin]);
+
 
   const [status, setStatus] = useState<SessionStatus>("cerrada");
   const [baseAmount, setBaseAmount] = useState<number>(0);
@@ -52,6 +50,7 @@ const Cashier = () => {
   const [invoiceTx, setInvoiceTx] = useState<CashTransaction | null>(null);
   
   const [physicalCash, setPhysicalCash] = useState<string>("");
+  const [showConfirmClose, setShowConfirmClose] = useState(false);
 
   // AUD-011: cálculo extraído a lib/services/cashier-calculations.ts para poder probarlo aislado.
   const declaredCash = Number(physicalCash) || 0;
@@ -171,6 +170,7 @@ const Cashier = () => {
   const handleCloseSession = () => {
     setStatus("cerrada"); setBaseAmount(0); setSessionStartDate(null);
     setTransactions([]); setOpenDialog("none"); setPhysicalCash("");
+    setShowConfirmClose(false);
     if (discrepancy !== 0) {
       toast.warning("Sesión cerrada con descuadre", { description: `Diferencia reportada.`});
     } else {
@@ -251,8 +251,14 @@ const Cashier = () => {
                     <h3 className="text-[14px] font-semibold">Historial de Turno</h3>
                   </div>
                   {transactions.length === 0 ? (
-                    <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground pb-10">
-                      <p className="text-[13px]">Sin movimientos</p>
+                    <div className="flex-1 flex flex-col justify-center pb-10 opacity-60">
+                      <EmptyState
+                        icon={History}
+                        title="Sin movimientos"
+                        description="Aún no hay transacciones en este turno."
+                        variant="sm"
+                        color="muted"
+                      />
                     </div>
                   ) : (
                     <ScrollArea className="flex-1 pr-3 -mr-3" style={{ maxHeight: "calc(100vh - 240px)" }}>
@@ -281,19 +287,31 @@ const Cashier = () => {
       {/* ALL REQUIRED DIALOGS INCLUDED FOR OPERATIONAL STATE */}
       <Dialog open={openDialog === "abrir"} onOpenChange={(val) => !val && setOpenDialog("none")}>
         <DialogContent><DialogHeader><DialogTitle>Apertura</DialogTitle></DialogHeader>
-          <Input type="number" value={tempAmount} onChange={(e) => setTempAmount(e.target.value)} />
+          <div className="space-y-1.5">
+            <Label className="text-[12px]">Fondo de Caja (Efectivo Base) *</Label>
+            <Input type="number" placeholder="Ej. 100000" value={tempAmount} onChange={(e) => setTempAmount(e.target.value)} min="0" />
+          </div>
           <DialogFooter><Button onClick={handleOpenSession}>Abrir Caja</Button></DialogFooter>
         </DialogContent>
       </Dialog>
       <Dialog open={openDialog === "ingreso" || openDialog === "egreso"} onOpenChange={(val) => !val && setOpenDialog("none")}>
         <DialogContent><DialogHeader><DialogTitle>{openDialog === "ingreso" ? "Ingreso" : "Egreso"}</DialogTitle></DialogHeader>
-          <div className="space-y-2">
-            <Input type="number" placeholder="Monto" value={tempAmount} onChange={(e) => setTempAmount(e.target.value)} />
-            <Input placeholder="Concepto (Ej. Pago Reserva, Cobro Lavandería)" value={tempConcept} onChange={(e) => setTempConcept(e.target.value)} />
-            <Select value={tempMethod} onValueChange={(v) => setTempMethod(v as "efectivo" | "tarjeta")}>
-              <SelectTrigger><SelectValue/></SelectTrigger>
-              <SelectContent><SelectItem value="efectivo">Efectivo</SelectItem><SelectItem value="tarjeta">Tarjeta/Datafono</SelectItem></SelectContent>
-            </Select>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label className="text-[12px]">Monto *</Label>
+              <Input type="number" placeholder="Ej. 50000" value={tempAmount} onChange={(e) => setTempAmount(e.target.value)} min="1" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-[12px]">Concepto *</Label>
+              <Input placeholder="Ej. Pago Reserva, Cobro Lavandería" value={tempConcept} onChange={(e) => setTempConcept(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-[12px]">Método de Pago *</Label>
+              <Select value={tempMethod} onValueChange={(v) => setTempMethod(v as "efectivo" | "tarjeta")}>
+                <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                <SelectContent><SelectItem value="efectivo">Efectivo</SelectItem><SelectItem value="tarjeta">Tarjeta/Datafono</SelectItem></SelectContent>
+              </Select>
+            </div>
           </div>
           <DialogFooter><Button onClick={() => handleRegisterMovement(openDialog as "ingreso" | "egreso")}>Registrar</Button></DialogFooter>
         </DialogContent>
@@ -302,9 +320,21 @@ const Cashier = () => {
         <DialogContent><DialogHeader><DialogTitle>Cierre de Turno</DialogTitle></DialogHeader>
            <Input type="number" placeholder="DINERO FÍSICO CONTADO" value={physicalCash} onChange={(e) => setPhysicalCash(e.target.value)} />
            <p className="text-xs text-muted-foreground">Sistema: {theoreticalBalance.toLocaleString('es-CO')}</p>
-           <DialogFooter><Button variant="secondary" onClick={handleCloseSession}>Cerrar Caja Oficial</Button></DialogFooter>
+           <DialogFooter><Button variant="secondary" onClick={() => setShowConfirmClose(true)}>Cerrar Caja Oficial</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      <ConfirmDialog
+        open={showConfirmClose}
+        onOpenChange={setShowConfirmClose}
+        title={discrepancy !== 0 ? "¡Atención! Descuadre Detectado" : "¿Confirmar Cierre?"}
+        description={discrepancy !== 0 
+          ? `Hay una diferencia de ${discrepancy.toLocaleString('es-CO')} respecto al sistema. Este cierre quedará registrado con alerta.` 
+          : "La caja está cuadrada perfectamente. ¿Estás seguro de cerrar el turno?"}
+        confirmLabel="Sí, cerrar turno"
+        variant={discrepancy !== 0 ? "destructive" : "success"}
+        onConfirm={handleCloseSession}
+      />
       <Dialog open={showInvoice} onOpenChange={setShowInvoice}>
         <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-transparent border-none shadow-none">
           {invoiceTx && <FintechReceipt invoiceNumber={`FE-${invoiceTx.id}`} items={[{concept: invoiceTx.concept, subtotal: invoiceTx.amount}]} subtotal={invoiceTx.amount} total={invoiceTx.amount} onAcknowledge={() => setShowInvoice(false)} />}

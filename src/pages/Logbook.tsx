@@ -7,6 +7,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BookOpen, Send, AlertCircle, Filter, MessageSquareQuote, EyeOff } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useAuth } from "@/contexts/AuthContext";
 import { ROLE_LABELS } from "@/lib/types/auth";
 import { toast } from "sonner";
@@ -67,16 +68,6 @@ const Logbook = () => {
   const userDepto = userDepartmentMap[userRole] || "General";
   const isAdmin = userRole === "tenant_admin" || userRole === "super_admin";
 
-  useEffect(() => {
-    // [QA TEST 2]: Isolation logging
-    console.log(`✅ [QA TEST 2] Render Bitácora - Usuario: ${session?.user?.firstName} (${userRole}). Departamento Asignado: ${userDepto}`);
-    
-    // Explicit condition check requested by User for Housekeeper
-    if (userRole === "housekeeper") {
-      const seesMaintenance = accessibleLogs.some(l => l.department === "Mantenimiento");
-      console.log(`✅ [QA TEST] ¿Ama de llaves ve tareas de mantenimiento?: ${seesMaintenance ? "ERROR (VE FILTRACIONES)" : "NO (CORRECTO Aisalamiento Privado)"}`);
-    }
-  }, [userRole]);
 
   const handlePostNote = () => {
     if (!newContent.trim()) {
@@ -196,10 +187,18 @@ const Logbook = () => {
 
           <div className="space-y-4">
             {displayLogs.length === 0 ? (
-              <div className="p-12 border border-dashed rounded-2xl flex flex-col items-center justify-center text-center opacity-60 bg-muted/20">
-                <EyeOff className="h-10 w-10 mb-3 text-muted-foreground" />
-                <p className="text-[14px] font-medium">Buzón Seguro Vacío</p>
-                <p className="text-[12px] mt-1 text-muted-foreground">Tu rol {isAdmin ? '' : "no tiene permisos de leer otros departamentos, o no"} no hay nada publicado bajo este filtro.</p>
+              <div className="border border-dashed rounded-2xl bg-muted/10">
+                <EmptyState
+                  icon={EyeOff}
+                  title="Buzón seguro vacío"
+                  description={
+                    filterDep !== "Todos"
+                      ? `No hay notas publicadas bajo el filtro "${filterDep}". Prueba cambiando el filtro o publica una nueva nota.`
+                      : "No hay notas en este buzón todavía. Sé el primero en publicar una nota para tu equipo."
+                  }
+                  color="muted"
+                  variant="sm"
+                />
               </div>
             ) : (
               displayLogs.map(log => (

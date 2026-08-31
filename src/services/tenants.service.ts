@@ -211,11 +211,14 @@ export function getRatesByProperty(propertyId: string): RoomRate[] {
 
 // ── Service functions ─────────────────────────────────────────────────────────
 
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
 /**
  * Obtiene todos los tenants (super admin).
  * MAÑANA: return apiClient.get("/tenants");
  */
 export async function getAllTenants(): Promise<Tenant[]> {
+  await delay(600);
   return [...MOCK_TENANTS];
 }
 
@@ -224,6 +227,7 @@ export async function getAllTenants(): Promise<Tenant[]> {
  * MAÑANA: return apiClient.get(`/tenants/${tenantId}`);
  */
 export async function getTenant(tenantId: string): Promise<Tenant | undefined> {
+  await delay(600);
   return getTenantById(tenantId);
 }
 
@@ -232,6 +236,7 @@ export async function getTenant(tenantId: string): Promise<Tenant | undefined> {
  * MAÑANA: return apiClient.get("/properties");
  */
 export async function getAllProperties(): Promise<Property[]> {
+  await delay(600);
   return [...MOCK_PROPERTIES];
 }
 
@@ -240,6 +245,7 @@ export async function getAllProperties(): Promise<Property[]> {
  * MAÑANA: return apiClient.get(`/tenants/${tenantId}/properties`);
  */
 export async function getPropertiesForTenant(tenantId: string): Promise<Property[]> {
+  await delay(600);
   return getPropertiesByTenant(tenantId);
 }
 
@@ -248,6 +254,7 @@ export async function getPropertiesForTenant(tenantId: string): Promise<Property
  * MAÑANA: return apiClient.get(`/properties/${propertyId}`);
  */
 export async function getProperty(propertyId: string): Promise<Property | undefined> {
+  await delay(600);
   return getPropertyById(propertyId);
 }
 
@@ -256,6 +263,7 @@ export async function getProperty(propertyId: string): Promise<Property | undefi
  * MAÑANA: return apiClient.get("/subscriptions");
  */
 export async function getAllSubscriptions(): Promise<Subscription[]> {
+  await delay(600);
   return [...MOCK_SUBSCRIPTIONS];
 }
 
@@ -264,6 +272,7 @@ export async function getAllSubscriptions(): Promise<Subscription[]> {
  * MAÑANA: return apiClient.get(`/tenants/${tenantId}/subscription`);
  */
 export async function getSubscription(tenantId: string): Promise<Subscription | undefined> {
+  await delay(600);
   return getSubscriptionByTenant(tenantId);
 }
 

@@ -129,11 +129,14 @@ export function getUsersByProperty(propertyId: string): User[] {
 
 // ── Service functions ─────────────────────────────────────────────────────────
 
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
 /**
  * Obtiene todos los usuarios (super admin).
  * MAÑANA: return apiClient.get("/users");
  */
 export async function getAllUsers(): Promise<User[]> {
+  await delay(600);
   return [...MOCK_USERS];
 }
 
@@ -142,6 +145,7 @@ export async function getAllUsers(): Promise<User[]> {
  * MAÑANA: return apiClient.get(`/tenants/${tenantId}/users`);
  */
 export async function getUsersByTenantId(tenantId: string): Promise<User[]> {
+  await delay(600);
   return getUsersByTenant(tenantId);
 }
 
@@ -150,6 +154,7 @@ export async function getUsersByTenantId(tenantId: string): Promise<User[]> {
  * MAÑANA: return apiClient.get(`/properties/${propertyId}/users`);
  */
 export async function getUsersByPropertyId(propertyId: string): Promise<User[]> {
+  await delay(600);
   return getUsersByProperty(propertyId);
 }
 

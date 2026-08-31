@@ -2,7 +2,6 @@
 // NessaStay PMS — Admin: Properties Management
 // ============================================================
 
-import { DashboardLayout } from "@/components/DashboardLayout";
 import { GlassCard } from "@/components/GlassCard";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";

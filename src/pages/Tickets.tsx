@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TicketPriority, TICKET_PRIORITY_LABELS, TICKET_STATUS_LABELS } from "@/lib/types/auth";
 import { LifeBuoy, Plus, AlertCircle } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { toast } from "sonner";
@@ -98,11 +99,19 @@ const Tickets = () => {
           
           <div className="divide-y divide-border/40">
             {myTickets.length === 0 ? (
-              <div className="p-10 flex flex-col items-center justify-center text-center text-muted-foreground">
-                <LifeBuoy className="h-10 w-10 mb-3 opacity-20" />
-                <p className="text-[14px] font-medium text-foreground">No tienes tickets abiertos</p>
-                <p className="text-[12px] max-w-[250px] mt-1">Si tienes alguna duda o encuentras un problema, crea un nuevo ticket usando el botón superior.</p>
-              </div>
+              <EmptyState
+                icon={LifeBuoy}
+                title="Sin tickets abiertos"
+                description="Estás al día. Si encuentras un problema o tienes una duda, crea un nuevo ticket y nuestro equipo lo atenderá."
+                action={
+                  <button
+                    onClick={() => setOpenNewTicket(true)}
+                    className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2 text-[13px] font-medium hover:bg-primary/90 transition-colors"
+                  >
+                    <Plus className="h-4 w-4" /> Crear primer ticket
+                  </button>
+                }
+              />
             ) : (
               myTickets.map(ticket => (
                 <div key={ticket.id} className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-muted/10 transition-colors">

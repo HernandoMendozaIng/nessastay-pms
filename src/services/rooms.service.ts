@@ -16,11 +16,14 @@ import {
 let rooms: HotelRoom[] = [...MOCK_HOTEL_ROOMS];
 let rates: RoomRate[] = [...MOCK_ROOM_RATES];
 
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
 /**
  * Obtiene las habitaciones de una propiedad.
  * MAÑANA: return apiClient.get(`/properties/${propertyId}/rooms`);
  */
 export async function getRooms(propertyId: string): Promise<HotelRoom[]> {
+  await delay(600);
   return getRoomsByProperty(propertyId);
 }
 

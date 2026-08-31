@@ -14,6 +14,7 @@ import { TicketProvider } from "@/contexts/TicketContext";
 import { HotelProvider } from "@/contexts/HotelContext";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AchievementPopup } from "@/components/smart-workspace/hotel-life/AchievementPopup";
+import { DashboardLayout } from "@/components/DashboardLayout";
 
 // Pages
 const Login = lazy(() => import("./pages/Login"));
@@ -99,11 +100,15 @@ const App = () => (
 
                   {/* Admin Routes — FIX BUG-006: apuntan a sus páginas reales, no a Settings */}
                   <Route path="/admin/dashboard" element={<ProtectedRoute module="admin_dashboard"><AdminDashboard /></ProtectedRoute>} />
-                  <Route path="/admin/properties" element={<ProtectedRoute module="admin_properties"><AdminProperties /></ProtectedRoute>} />
-                  <Route path="/admin/users" element={<ProtectedRoute module="admin_users"><AdminUsers /></ProtectedRoute>} />
-                  <Route path="/admin/documents" element={<ProtectedRoute module="admin_documents"><AdminDocuments /></ProtectedRoute>} />
-                  <Route path="/admin/rooms" element={<ProtectedRoute module="admin_rooms"><AdminRooms /></ProtectedRoute>} />
-                  <Route path="/admin/rates" element={<ProtectedRoute module="admin_rates"><AdminRates /></ProtectedRoute>} />
+                  {/* AUD-016: AdminProperties/Rooms/Rates/Users/Documents NO se envuelven en
+                      DashboardLayout dentro de sí mismos — también se usan como pestañas
+                      embebidas en SettingsPage.tsx, que ya tiene su propio DashboardLayout.
+                      El layout se aplica aquí, solo para las rutas directas. */}
+                  <Route path="/admin/properties" element={<ProtectedRoute module="admin_properties"><DashboardLayout><AdminProperties /></DashboardLayout></ProtectedRoute>} />
+                  <Route path="/admin/users" element={<ProtectedRoute module="admin_users"><DashboardLayout><AdminUsers /></DashboardLayout></ProtectedRoute>} />
+                  <Route path="/admin/documents" element={<ProtectedRoute module="admin_documents"><DashboardLayout><AdminDocuments /></DashboardLayout></ProtectedRoute>} />
+                  <Route path="/admin/rooms" element={<ProtectedRoute module="admin_rooms"><DashboardLayout><AdminRooms /></DashboardLayout></ProtectedRoute>} />
+                  <Route path="/admin/rates" element={<ProtectedRoute module="admin_rates"><DashboardLayout><AdminRates /></DashboardLayout></ProtectedRoute>} />
 
                   {/* Operational Routes */}
                   <Route path="/app/dashboard" element={<ProtectedRoute module="dashboard"><Dashboard /></ProtectedRoute>} />

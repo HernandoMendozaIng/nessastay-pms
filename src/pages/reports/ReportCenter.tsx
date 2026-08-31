@@ -17,14 +17,13 @@ export default function ReportCenter() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedReport, setSelectedReport] = useState<ReportDefinition | null>(null);
 
-  // Define values based on session (defaulting to empty/false if no session)
-  const isManagement = session ? ["tenant_admin", "sub_admin", "super_admin"].includes(session.user.role) : false;
-  const allowedReports = session?.user.allowedReports || [];
-  const userRole = session?.user.role || "";
-
   // 1. RBAC - Filter visible reports based on role/permissions
   const visibleReports = useMemo(() => {
     if (!session) return [];
+    const isManagement = ["tenant_admin", "sub_admin", "super_admin"].includes(session.user.role);
+    const allowedReports = session.user.allowedReports || [];
+    const userRole = session.user.role || "";
+    
     return REPORT_CATALOG.filter(report => {
       // Access check
       if (!isManagement && !allowedReports.includes(report.id)) return false;
@@ -32,7 +31,7 @@ export default function ReportCenter() {
       if (report.access === "all_admins" && userRole === "receptionist") return false;
       return true;
     });
-  }, [isManagement, allowedReports, userRole, session]);
+  }, [session]);
 
   // 2. Count reports per category
   const reportsCount = useMemo(() => {

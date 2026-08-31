@@ -1,7 +1,7 @@
 // ============================================================
 // NessaStay PMS — Hotel Life Achievement Popup
 // ============================================================
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useSmartWorkspace } from "@/contexts/SmartWorkspaceContext";
 import { AvatarRenderer } from "../avatar/AvatarRenderer";
 import { PartyPopper, Award, Target, Star, X } from "lucide-react";
@@ -11,6 +11,13 @@ export function AchievementPopup() {
   const { activeEvent, dismissActiveEvent, state } = useSmartWorkspace();
   const [isVisible, setIsVisible] = useState(false);
 
+  const handleDismiss = useCallback(() => {
+    setIsVisible(false);
+    setTimeout(() => {
+      dismissActiveEvent();
+    }, 400); // Wait for transition
+  }, [dismissActiveEvent]);
+
   useEffect(() => {
     if (activeEvent) {
       setIsVisible(true);
@@ -18,25 +25,30 @@ export function AchievementPopup() {
       // Trigger confetti if it's a celebration
       if (["anniversary", "birthday", "sales_goal"].includes(activeEvent.type)) {
         const duration = 3000;
-        const end = Date.now() + duration;
+        const animationEnd = Date.now() + duration;
+        const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 9999 };
+
+        const randomInRange = (min: number, max: number) => Math.random() * (max - min) + min;
 
         const frame = () => {
+          const timeLeft = animationEnd - Date.now();
+          if (timeLeft <= 0) return;
+
+          const particleCount = 50 * (timeLeft / duration);
           confetti({
-            particleCount: 3,
-            angle: 60,
-            spread: 55,
-            origin: { x: 0 },
-            colors: [state.theme.primaryColor, "#fcdbc1", "#f97316"]
+            ...defaults,
+            particleCount,
+            colors: [state.theme.primaryColor, "#ffffff", "#ffd700"],
+            origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }
           });
           confetti({
-            particleCount: 3,
-            angle: 120,
-            spread: 55,
-            origin: { x: 1 },
-            colors: [state.theme.primaryColor, "#fcdbc1", "#f97316"]
+            ...defaults,
+            particleCount,
+            colors: [state.theme.primaryColor, "#ffffff", "#ffd700"],
+            origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }
           });
 
-          if (Date.now() < end) {
+          if (timeLeft > 0) {
             requestAnimationFrame(frame);
           }
         };
@@ -50,14 +62,7 @@ export function AchievementPopup() {
 
       return () => clearTimeout(timer);
     }
-  }, [activeEvent, state.theme.primaryColor]);
-
-  const handleDismiss = () => {
-    setIsVisible(false);
-    setTimeout(() => {
-      dismissActiveEvent();
-    }, 400); // Wait for transition
-  };
+  }, [activeEvent, state.theme.primaryColor, handleDismiss]);
 
   if (!activeEvent && !isVisible) return null;
 

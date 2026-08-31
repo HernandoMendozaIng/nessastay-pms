@@ -1,9 +1,11 @@
 // ============================================================
 // NessaStay PMS — Admin: Room Management + Upselling
+// FASE 2 ITEM-1: EmptyState mejorado
+// FASE 2 ITEM-2: ConfirmDialog en eliminación de habitaciones
 // ============================================================
 
-import { useState, useMemo } from "react";
-import { DashboardLayout } from "@/components/DashboardLayout";
+import { useState, useMemo, useEffect } from "react";
+import { cn } from "@/lib/utils";
 import { GlassCard } from "@/components/GlassCard";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -12,11 +14,14 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { MOCK_HOTEL_ROOMS, getSubscriptionByTenant } from "@/services/tenants.service";
+import { getSubscriptionByTenant } from "@/services/tenants.service";
+import { getRooms, updateRoomActive, createRoom } from "@/services/rooms.service";
 import { HotelRoom, RoomType, ROOM_TYPE_LABELS_ADMIN, PLAN_LABELS } from "@/lib/types/auth";
 import { EXTRA_ROOM_COST } from "@/lib/services/pricing-engine";
-import { BedDouble, Plus, Trash2, Pencil, AlertTriangle, TrendingUp, Phone } from "lucide-react";
+import { BedDouble, Plus, Trash2, Pencil, AlertTriangle, TrendingUp, Phone, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 const AdminRooms = () => {
@@ -26,12 +31,33 @@ const AdminRooms = () => {
   const subscription = getSubscriptionByTenant(tenantId);
   const maxRooms = subscription?.maxRooms || 15;
 
-  const [rooms, setRooms] = useState<HotelRoom[]>(
-    MOCK_HOTEL_ROOMS.filter((r) => r.propertyId === propertyId)
-  );
+  const [rooms, setRooms] = useState<HotelRoom[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    const fetchRooms = async () => {
+      try {
+        setIsLoading(true);
+        const data = await getRooms(propertyId);
+        if (mounted) setRooms(data);
+      } catch (error) {
+        if (mounted) toast.error("Error al cargar habitaciones");
+      } finally {
+        if (mounted) setIsLoading(false);
+      }
+    };
+    if (propertyId) {
+      fetchRooms();
+    }
+    return () => { mounted = false; };
+  }, [propertyId]);
+
   const [showCreate, setShowCreate] = useState(false);
   const [showUpsell, setShowUpsell] = useState(false);
   const [editingRoom, setEditingRoom] = useState<HotelRoom | null>(null);
+  // FASE 2: confirm delete state
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   // Form
   const [formNumber, setFormNumber] = useState("");
@@ -67,6 +93,11 @@ const AdminRooms = () => {
     if (!formNumber.trim()) {
       toast.error("Ingresa el número de habitación"); return;
     }
+    const floorNum = Number(formFloor);
+    if (!floorNum || floorNum < 1) {
+      toast.error("Ingresa un piso válido (mayor a 0)"); return;
+    }
+
     // Check duplicate number
     const exists = rooms.some((r) => r.number === formNumber && r.id !== editingRoom?.id);
     if (exists) {
@@ -75,7 +106,7 @@ const AdminRooms = () => {
 
     if (editingRoom) {
       setRooms((prev) => prev.map((r) =>
-        r.id === editingRoom.id ? { ...r, number: formNumber, type: formType, floor: Number(formFloor) } : r
+        r.id === editingRoom.id ? { ...r, number: formNumber, type: formType, floor: floorNum } : r
       ));
       toast.success("Habitación actualizada");
     } else {
@@ -89,7 +120,7 @@ const AdminRooms = () => {
         propertyId,
         number: formNumber,
         type: formType,
-        floor: Number(formFloor),
+        floor: floorNum,
         active: true,
       };
       setRooms((prev) => [...prev, newRoom]);
@@ -99,9 +130,12 @@ const AdminRooms = () => {
     resetForm();
   };
 
-  const handleDelete = (id: string) => {
-    setRooms((prev) => prev.filter((r) => r.id !== id));
+  // FASE 2 ITEM-2: Confirm before delete
+  const handleDeleteConfirmed = () => {
+    if (!pendingDeleteId) return;
+    setRooms((prev) => prev.filter((r) => r.id !== pendingDeleteId));
     toast.success("Habitación eliminada");
+    setPendingDeleteId(null);
   };
 
   const handleToggle = (id: string) => {
@@ -155,59 +189,78 @@ const AdminRooms = () => {
                   {roomsRemaining > 0 ? `${roomsRemaining} disponible(s)` : "Límite alcanzado"}
                 </span>
               </div>
-              <span className="text-[11px] text-muted-foreground">
+              <div className="text-[11px] text-muted-foreground hidden sm:block">
                 Plan {PLAN_LABELS[subscription?.plan || "basic"]}
-              </span>
+              </div>
             </div>
             {/* Progress bar */}
-            <div className="h-2 rounded-full bg-muted overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${
+            <div className="h-2 w-full bg-secondary overflow-hidden rounded-full">
+              <div 
+                className={`h-full transition-all duration-500 ${
                   usagePercent >= 90 ? "bg-red-500" :
                   usagePercent >= 70 ? "bg-amber-500" :
-                  "bg-green-500"
+                  "bg-primary"
                 }`}
-                style={{ width: `${usagePercent}%` }}
+                style={{ width: `${Math.min(usagePercent, 100)}%` }}
               />
             </div>
           </GlassCard>
 
-          {/* Room grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {rooms.map((room) => (
-              <GlassCard
-                key={room.id}
-                className={`relative group ${!room.active ? "opacity-50" : ""}`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[18px] font-bold">{room.number}</span>
-                  <Switch
-                    checked={room.active}
-                    onCheckedChange={() => handleToggle(room.id)}
-                  />
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  {ROOM_TYPE_LABELS_ADMIN[room.type]}
-                </p>
-                <p className="text-[10px] text-muted-foreground">Piso {room.floor}</p>
-                <div className="flex gap-1 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openEdit(room)}>
-                    <Pencil className="h-3 w-3" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleDelete(room.id)}>
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
-              </GlassCard>
-            ))}
-          </div>
+          {/* Room grid or Loading */}
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center p-12 text-muted-foreground animate-pulse">
+              <Loader2 className="h-8 w-8 animate-spin mb-4 text-primary" />
+              <p className="text-sm">Cargando habitaciones...</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 animate-fade-in">
+              {rooms.map((room) => (
+                <GlassCard 
+                  key={room.id} 
+                  className={cn(
+                    "p-4 transition-all duration-200 group relative border-l-4",
+                    room.active ? "border-l-green-500" : "border-l-muted-foreground/30 opacity-70"
+                  )}
+                >
+                  <div className="absolute top-3 right-3">
+                    <Switch 
+                      checked={room.active} 
+                      onCheckedChange={() => handleToggle(room.id)} 
+                      className="scale-75 origin-right"
+                    />
+                  </div>
+                  <h3 className="font-bold text-lg">{room.number}</h3>
+                  <p className="text-[12px] text-muted-foreground flex items-center gap-1.5 mt-1">
+                    <div className="h-1.5 w-1.5 rounded-full bg-primary/50" />
+                    {ROOM_TYPE_LABELS_ADMIN[room.type]}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">Piso {room.floor}</p>
+                  <div className="flex gap-1 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openEdit(room)}>
+                      <Pencil className="h-3 w-3" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => setPendingDeleteId(room.id)}>
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
+                </GlassCard>
+              ))}
+            </div>
+          )}
 
+          {/* FASE 2 ITEM-1: EmptyState mejorado */}
           {rooms.length === 0 && (
             <GlassCard>
-              <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
-                <BedDouble className="h-10 w-10 mb-3 opacity-20" />
-                <p className="text-[13px]">No hay habitaciones configuradas</p>
-              </div>
+              <EmptyState
+                icon={BedDouble}
+                title="Sin habitaciones configuradas"
+                description="Añade la primera habitación para comenzar a gestionar la disponibilidad de tu propiedad."
+                action={
+                  <Button onClick={handleCreateAttempt} className="gap-2">
+                    <Plus className="h-4 w-4" /> Nueva Habitación
+                  </Button>
+                }
+              />
             </GlassCard>
           )}
         </div>
@@ -225,13 +278,13 @@ const AdminRooms = () => {
           <div className="space-y-4 py-3">
             <div className="space-y-1.5">
               <Label className="text-[12px]">Número de Habitación *</Label>
-              <Input value={formNumber} onChange={(e) => setFormNumber(e.target.value)} placeholder="Ej. 301" className="h-9" />
+              <Input value={formNumber} onChange={(e) => setFormNumber(e.target.value)} placeholder="Ej. 301, Presidencial 1" className="h-9" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-[12px]">Tipo *</Label>
                 <Select value={formType} onValueChange={(v) => setFormType(v as RoomType)}>
-                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-9"><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                   <SelectContent>
                     {(Object.entries(ROOM_TYPE_LABELS_ADMIN) as [RoomType, string][]).map(([k, v]) => (
                       <SelectItem key={k} value={k}>{v}</SelectItem>
@@ -241,7 +294,7 @@ const AdminRooms = () => {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-[12px]">Piso *</Label>
-                <Input type="number" value={formFloor} onChange={(e) => setFormFloor(e.target.value)} className="h-9" min="1" />
+                <Input type="number" value={formFloor} onChange={(e) => setFormFloor(e.target.value)} placeholder="Ej. 3" className="h-9" min="1" />
               </div>
             </div>
           </div>
@@ -308,6 +361,17 @@ const AdminRooms = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* FASE 2 ITEM-2: Confirm delete room dialog */}
+      <ConfirmDialog
+        open={!!pendingDeleteId}
+        onOpenChange={(open) => { if (!open) setPendingDeleteId(null); }}
+        title="Eliminar habitación"
+        description="Esta acción eliminará la habitación permanentemente. Las reservas asociadas no se verán afectadas, pero ya no podrás asignar nuevas a esta habitación."
+        confirmLabel="Sí, eliminar"
+        variant="destructive"
+        onConfirm={handleDeleteConfirmed}
+      />
     </div>
   );
 };

@@ -2,8 +2,8 @@
 // NessaStay PMS — Report Viewer (The core workspace for a report)
 // ============================================================
 import { useState, useEffect } from "react";
-import { ReportDefinition, ReportFilters, DEFAULT_FILTERS, ExportFormat } from "@/lib/types/reports";
-import { getMockPreviewData } from "../data/reportMockData";
+import { ReportDefinition, ReportPreviewData, ReportFilters, DEFAULT_FILTERS, ExportFormat } from "@/lib/types/reports";
+import { fetchReportData } from "@/services/reports.service";
 import { addAuditLog } from "../data/auditLogs";
 import { useAuth } from "@/contexts/AuthContext";
 import { ReportPreviewPanel } from "./ReportPreview";
@@ -14,7 +14,7 @@ import { AuditModifyDialog } from "./AuditModifyDialog";
 import { SIREWizard } from "./SIREWizard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, BookOpen, BarChart3, SlidersHorizontal, Settings } from "lucide-react";
+import { ArrowLeft, BookOpen, BarChart3, SlidersHorizontal, Settings, Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
 
 interface ReportViewerProps {
@@ -29,8 +29,33 @@ export function ReportViewer({ report, onBack }: ReportViewerProps) {
   const [isModifying, setIsModifying] = useState(false);
   const [showSIREWizard, setShowSIREWizard] = useState(false);
   
-  // Dynamic data based on report and filters (mocked for now)
-  const data = getMockPreviewData(report.id, report.category);
+  const [data, setData] = useState<ReportPreviewData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Carga asíncrona de datos del reporte
+  useEffect(() => {
+    let mounted = true;
+    const loadData = async () => {
+      try {
+        setIsLoading(true);
+        const propertyId = session?.user.propertyId || "default";
+        const tenantId = session?.tenant.id || "default";
+        
+        const fetched = await fetchReportData(report.id, report.category, filters, propertyId, tenantId);
+        if (mounted) setData(fetched);
+      } catch (err) {
+        if (mounted) toast.error("Error al cargar los datos del reporte.");
+      } finally {
+        if (mounted) setIsLoading(false);
+      }
+    };
+    
+    if (session) {
+      loadData();
+    }
+    
+    return () => { mounted = false; };
+  }, [report.id, report.category, filters, session]);
 
   // Log view when component mounts
   useEffect(() => {
@@ -38,17 +63,17 @@ export function ReportViewer({ report, onBack }: ReportViewerProps) {
       addAuditLog({
         timestamp: new Date(),
         userId: session.user.id,
-        userName: session.user.name,
+        userName: `${session.user.firstName} ${session.user.lastName}`,
         userRole: session.user.role,
-        hotelName: "Hotel Principal", // Should come from tenant context
-        propertyId: "default",
+        hotelName: session.tenant?.name ?? "Hotel Principal",
+        propertyId: session.user.propertyId ?? "default",
         shift: filters.shift || "Desconocido",
         reportId: report.id,
         reportName: report.name,
         action: "view",
       });
     }
-  }, [report.id, session]);
+  }, [report.id, report.name, session, filters.shift]);
 
   const handleApplyFilters = () => {
     toast.success("Filtros aplicados. Actualizando datos...");
@@ -57,10 +82,10 @@ export function ReportViewer({ report, onBack }: ReportViewerProps) {
       addAuditLog({
         timestamp: new Date(),
         userId: session.user.id,
-        userName: session.user.name,
+        userName: `${session.user.firstName} ${session.user.lastName}`,
         userRole: session.user.role,
-        hotelName: "Hotel Principal",
-        propertyId: "default",
+        hotelName: session.tenant?.name ?? "Hotel Principal",
+        propertyId: session.user.propertyId ?? "default",
         shift: filters.shift || "Desconocido",
         reportId: report.id,
         reportName: report.name,
@@ -79,10 +104,10 @@ export function ReportViewer({ report, onBack }: ReportViewerProps) {
       addAuditLog({
         timestamp: new Date(),
         userId: session.user.id,
-        userName: session.user.name,
+        userName: `${session.user.firstName} ${session.user.lastName}`,
         userRole: session.user.role,
-        hotelName: "Hotel Principal",
-        propertyId: "default",
+        hotelName: session.tenant?.name ?? "Hotel Principal",
+        propertyId: session.user.propertyId ?? "default",
         shift: filters.shift || "Desconocido",
         reportId: report.id,
         reportName: report.name,
@@ -99,10 +124,10 @@ export function ReportViewer({ report, onBack }: ReportViewerProps) {
       addAuditLog({
         timestamp: new Date(),
         userId: session.user.id,
-        userName: session.user.name,
+        userName: `${session.user.firstName} ${session.user.lastName}`,
         userRole: session.user.role,
-        hotelName: "Hotel Principal",
-        propertyId: "default",
+        hotelName: session.tenant?.name ?? "Hotel Principal",
+        propertyId: session.user.propertyId ?? "default",
         shift: filters.shift || "Desconocido",
         reportId: report.id,
         reportName: report.name,
@@ -124,10 +149,10 @@ export function ReportViewer({ report, onBack }: ReportViewerProps) {
       addAuditLog({
         timestamp: new Date(),
         userId: session.user.id,
-        userName: session.user.name,
+        userName: `${session.user.firstName} ${session.user.lastName}`,
         userRole: session.user.role,
-        hotelName: "Hotel Principal",
-        propertyId: "default",
+        hotelName: session.tenant?.name ?? "Hotel Principal",
+        propertyId: session.user.propertyId ?? "default",
         shift: filters.shift || "Desconocido",
         reportId: report.id,
         reportName: report.name,
@@ -186,8 +211,41 @@ export function ReportViewer({ report, onBack }: ReportViewerProps) {
             </TabsList>
             
             <div className="flex-1 min-h-0 pt-4">
-              <TabsContent value="preview" className="h-full m-0">
-                <ReportPreviewPanel data={data} chartType={report.chartType} />
+              <TabsContent value="preview" className="h-full m-0 relative">
+                {/* 1. Access Block */}
+                {!session || (
+                  (() => {
+                    const isManagement = ["tenant_admin", "sub_admin", "super_admin"].includes(session.user.role);
+                    const allowedReports = session.user.allowedReports || [];
+                    const userRole = session.user.role || "";
+                    if (!isManagement && !allowedReports.includes(report.id)) return true;
+                    if (!isManagement && report.access === "management_only") return true;
+                    if (report.access === "all_admins" && userRole === "receptionist") return true;
+                    return false;
+                  })()
+                ) ? (
+                  <div className="flex flex-col items-center justify-center h-full text-center p-8 bg-red-500/5 rounded-xl border border-red-500/20">
+                    <div className="h-16 w-16 bg-red-500/10 text-red-500 rounded-full flex items-center justify-center mb-4">
+                      <Lock className="h-8 w-8" />
+                    </div>
+                    <h3 className="text-xl font-bold text-red-600 dark:text-red-400 mb-2">Acceso Restringido</h3>
+                    <p className="text-muted-foreground text-sm max-w-md">
+                      No tienes los permisos necesarios para visualizar el reporte <strong>{report.name}</strong>. Por favor, contacta a tu administrador de sede.
+                    </p>
+                    <Button onClick={onBack} variant="outline" className="mt-6">Volver al Centro de Informes</Button>
+                  </div>
+                ) : (
+                  /* 2. Loading State */
+                  isLoading || !data ? (
+                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground animate-pulse">
+                      <Loader2 className="h-10 w-10 animate-spin mb-4 text-primary" />
+                      <p className="text-sm font-medium">Generando informe y calculando métricas...</p>
+                    </div>
+                  ) : (
+                    /* 3. Actual Data */
+                    <ReportPreviewPanel data={data} chartType={report.chartType} />
+                  )
+                )}
               </TabsContent>
               <TabsContent value="help" className="h-full m-0">
                 <ReportHelpPanel report={report} />

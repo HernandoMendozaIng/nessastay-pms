@@ -296,11 +296,15 @@ const AdminUsers = () => {
                 );
               })}
               {users.length === 0 && (
-                <EmptyState 
-                  icon={Users} 
-                  title="No hay empleados" 
-                  description="Aún no has registrado empleados en esta sede." 
-                />
+                <div className="py-6">
+                  <EmptyState 
+                    icon={Users} 
+                    title="Sin empleados" 
+                    description="Crea tu primer empleado para otorgarle acceso al sistema." 
+                    variant="default" 
+                    color="primary" 
+                  />
+                </div>
               )}
             </div>
           </GlassCard>

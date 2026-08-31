@@ -15,6 +15,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getRoomsByProperty } from "@/services/tenants.service";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 // Dual Status Definition
 type CleaningStatus = "limpia" | "sucia" | "revision";
@@ -90,6 +92,7 @@ const Housekeeping = () => {
   const [tempCleaning, setTempCleaning] = useState<CleaningStatus>("limpia");
   const [tempMaint, setTempMaint] = useState<MaintenanceStatus>("operativa");
   const [tempNotes, setTempNotes] = useState("");
+  const [showConfirmSave, setShowConfirmSave] = useState(false);
 
   // New General Ticket State
   const [openNewTicket, setOpenNewTicket] = useState(false);
@@ -124,6 +127,7 @@ const Housekeeping = () => {
     ));
     toast.success(`Novedad en Habitación ${selectedRoom.number} Actualizada`);
     setSelectedRoom(null);
+    setShowConfirmSave(false);
   };
 
   const handleCreateGeneralTicket = () => {
@@ -336,9 +340,14 @@ const Housekeeping = () => {
                   </div>
                   
                   {generalTickets.length === 0 ? (
-                    <div className="p-10 flex flex-col items-center justify-center border rounded-xl border-dashed opacity-50 bg-muted/20">
-                       <CheckCircle2 className="h-8 w-8 mb-2" />
-                       <p className="text-[13px] font-medium">No hay alertas de mantenimiento extra-habitacionales.</p>
+                    <div className="border border-dashed rounded-xl opacity-50 bg-muted/20">
+                      <EmptyState
+                        icon={CheckCircle2}
+                        title="Sin órdenes"
+                        description="No hay alertas de mantenimiento extra-habitacionales reportadas en el momento."
+                        variant="sm"
+                        color="muted"
+                      />
                     </div>
                   ) : (
                     <div className="space-y-3">
@@ -451,12 +460,22 @@ const Housekeeping = () => {
               
               <DialogFooter>
                 <Button variant="outline" onClick={() => setSelectedRoom(null)}>Cancelar</Button>
-                <Button onClick={handleSaveHousekeeping}>Guardar Cambios</Button>
+                <Button onClick={() => setShowConfirmSave(true)}>Guardar Cambios</Button>
               </DialogFooter>
             </>
           )}
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={showConfirmSave}
+        onOpenChange={setShowConfirmSave}
+        title="¿Confirmar actualización?"
+        description={`Vas a modificar el estado actual de la habitación ${selectedRoom?.number}. Asegúrate de que los cambios reflejan la realidad física del cuarto.`}
+        confirmLabel="Sí, actualizar estado"
+        variant="info"
+        onConfirm={handleSaveHousekeeping}
+      />
 
       {/* General Ticket Form Modal (Toda la compañía puede reportar si usa el link, se abre acá si están en mant) */}
       <Dialog open={openNewTicket} onOpenChange={setOpenNewTicket}>

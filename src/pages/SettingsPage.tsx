@@ -8,12 +8,17 @@ import AdminRates from "./admin/AdminRates";
 import AdminUsers from "./admin/AdminUsers";
 import AdminDocuments from "./admin/AdminDocuments";
 import AdminInvoicing from "./admin/AdminInvoicing";
-import { Building2, BedDouble, Tag, Users, FileText, Palette, ScrollText, Receipt } from "lucide-react";
+import { Building2, BedDouble, Tag, Users, FileText, Palette, ScrollText, Receipt, SlidersHorizontal } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { MOCK_SUBSCRIPTIONS } from "@/services/tenants.service";
 import { BILLING_CYCLE_LABELS } from "@/lib/services/pricing-engine";
 import { useTheme } from "@/components/ThemeProvider";
-import { useSettings } from "@/hooks/useSettings";
+import { useSettings, CURRENCY_OPTIONS, TIMEZONE_OPTIONS } from "@/hooks/useSettings";
+import { GlassCard } from "@/components/GlassCard";
 
 const SettingsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -31,7 +36,7 @@ const SettingsPage = () => {
     if (tab && tab !== activeTab) {
       setActiveTab(tab);
     }
-  }, [searchParams]);
+  }, [searchParams, activeTab]);
 
   const handleTabChange = (value: string) => {
     setActiveTab(value);
@@ -68,6 +73,9 @@ const SettingsPage = () => {
                <TabsTrigger value="invoicing" className="gap-2 text-[12px] py-2 px-4 rounded-lg data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm">
                  <Receipt className="h-4 w-4" /> Facturación
                </TabsTrigger>
+               <TabsTrigger value="preferences" className="gap-2 text-[12px] py-2 px-4 rounded-lg data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm">
+                 <SlidersHorizontal className="h-4 w-4" /> Preferencias
+               </TabsTrigger>
                <TabsTrigger value="theming" className="gap-2 text-[12px] py-2 px-4 rounded-lg data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm">
                  <Palette className="h-4 w-4" /> Personalización
                </TabsTrigger>
@@ -99,6 +107,207 @@ const SettingsPage = () => {
 
           <TabsContent value="invoicing" className="mt-0 outline-none">
             <AdminInvoicing />
+          </TabsContent>
+
+          {/* ── FASE 2 ITEM-3: Pestaña de Preferencias Hoteleras ── */}
+          <TabsContent value="preferences" className="mt-0 outline-none">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-5xl">
+              
+              {/* Bloque 1: Región y formato */}
+              <GlassCard className="space-y-5">
+                <div>
+                  <h2 className="text-[15px] font-semibold">Región e Idioma</h2>
+                  <p className="text-[12px] text-muted-foreground mt-0.5">Configuración regional del establecimiento</p>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-[12px]">Moneda Principal</Label>
+                    <Select
+                      value={settings.currency}
+                      onValueChange={(v) => {
+                        const opt = CURRENCY_OPTIONS.find(o => o.value === v);
+                        updateSettings({ currency: v as typeof settings.currency, currencySymbol: opt?.symbol || "$" });
+                      }}
+                    >
+                      <SelectTrigger className="h-9 text-[13px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CURRENCY_OPTIONS.map(o => (
+                          <SelectItem key={o.value} value={o.value} className="text-[13px]">
+                            {o.symbol} — {o.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-[12px]">Zona Horaria</Label>
+                    <Select
+                      value={settings.timezone}
+                      onValueChange={(v) => updateSettings({ timezone: v })}
+                    >
+                      <SelectTrigger className="h-9 text-[13px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TIMEZONE_OPTIONS.map(tz => (
+                          <SelectItem key={tz} value={tz} className="text-[13px]">{tz}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-[12px]">Formato de Fecha</Label>
+                    <Select
+                      value={settings.dateFormat}
+                      onValueChange={(v) => updateSettings({ dateFormat: v as typeof settings.dateFormat })}
+                    >
+                      <SelectTrigger className="h-9 text-[13px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="DD/MM/YYYY" className="text-[13px]">DD/MM/YYYY (Día primero)</SelectItem>
+                        <SelectItem value="MM/DD/YYYY" className="text-[13px]">MM/DD/YYYY (Mes primero)</SelectItem>
+                        <SelectItem value="YYYY-MM-DD" className="text-[13px]">YYYY-MM-DD (ISO 8601)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </GlassCard>
+
+              {/* Bloque 2: Horarios de hotel */}
+              <GlassCard className="space-y-5">
+                <div>
+                  <h2 className="text-[15px] font-semibold">Horarios Operativos</h2>
+                  <p className="text-[12px] text-muted-foreground mt-0.5">Check-in / check-out y operaciones de cocina</p>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-[12px]">Hora de Check-in</Label>
+                      <Input
+                        type="time"
+                        value={settings.checkInTime}
+                        onChange={(e) => updateSettings({ checkInTime: e.target.value })}
+                        className="h-9 text-[13px]"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-[12px]">Hora de Check-out</Label>
+                      <Input
+                        type="time"
+                        value={settings.checkOutTime}
+                        onChange={(e) => updateSettings({ checkOutTime: e.target.value })}
+                        className="h-9 text-[13px]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-[12px]">Auto-refresco KDS Cocina (segundos)</Label>
+                    <Input
+                      type="number"
+                      min={10}
+                      max={300}
+                      value={settings.kitchenAutoRefreshSec}
+                      onChange={(e) => updateSettings({ kitchenAutoRefreshSec: parseInt(e.target.value) || 30 })}
+                      className="h-9 text-[13px]"
+                    />
+                    <p className="text-[11px] text-muted-foreground">La pantalla de cocina se actualiza cada {settings.kitchenAutoRefreshSec}s</p>
+                  </div>
+
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-border/40">
+                    <div>
+                      <p className="text-[13px] font-medium">Confirmar Check-out</p>
+                      <p className="text-[11px] text-muted-foreground">Pedir confirmación antes de procesar una salida</p>
+                    </div>
+                    <Switch
+                      checked={settings.requireCheckoutConfirm}
+                      onCheckedChange={(v) => updateSettings({ requireCheckoutConfirm: v })}
+                    />
+                  </div>
+                </div>
+              </GlassCard>
+
+              {/* Bloque 3: Notificaciones */}
+              <GlassCard className="space-y-5">
+                <div>
+                  <h2 className="text-[15px] font-semibold">Notificaciones del Sistema</h2>
+                  <p className="text-[12px] text-muted-foreground mt-0.5">Alertas en tiempo real dentro de la plataforma</p>
+                </div>
+
+                <div className="space-y-2">
+                  {[
+                    { key: "notifyOnNewReservation", label: "Nueva Reserva", desc: "Alerta cuando llega una reserva nueva" },
+                    { key: "notifyOnCheckIn", label: "Check-in Procesado", desc: "Al completar una llegada de huésped" },
+                    { key: "notifyOnPayment", label: "Pago Registrado", desc: "Confirmación de cobros exitosos" },
+                    { key: "notifyOnLowInventory", label: "Inventario Bajo", desc: "Cuando un producto cae por debajo del mínimo" },
+                  ].map(({ key, label, desc }) => (
+                    <div key={key} className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-border/40">
+                      <div>
+                        <p className="text-[13px] font-medium">{label}</p>
+                        <p className="text-[11px] text-muted-foreground">{desc}</p>
+                      </div>
+                      <Switch
+                        checked={settings[key as keyof typeof settings] as boolean}
+                        onCheckedChange={(v) => updateSettings({ [key]: v } as Partial<typeof settings>)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </GlassCard>
+
+              {/* Bloque 4: Facturación y Recibos */}
+              <GlassCard className="space-y-5">
+                <div>
+                  <h2 className="text-[15px] font-semibold">Facturación y Recibos</h2>
+                  <p className="text-[12px] text-muted-foreground mt-0.5">Configuración de impuestos y documentos</p>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-[12px]">Porcentaje de IVA / Impuesto (%)</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={settings.taxPercent}
+                      onChange={(e) => updateSettings({ taxPercent: parseFloat(e.target.value) || 0 })}
+                      className="h-9 text-[13px]"
+                    />
+                    <p className="text-[11px] text-muted-foreground">Actualmente: {settings.taxPercent}% aplicado a todos los servicios</p>
+                  </div>
+
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-border/40">
+                    <div>
+                      <p className="text-[13px] font-medium">Recibo Automático</p>
+                      <p className="text-[11px] text-muted-foreground">Generar recibo PDF al completar cada cobro</p>
+                    </div>
+                    <Switch
+                      checked={settings.enableAutoReceipt}
+                      onCheckedChange={(v) => updateSettings({ enableAutoReceipt: v })}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-[12px]">Mensaje de pie de recibo</Label>
+                    <Input
+                      value={settings.receiptFooterText}
+                      onChange={(e) => updateSettings({ receiptFooterText: e.target.value })}
+                      placeholder="Mensaje de agradecimiento..."
+                      className="h-9 text-[13px]"
+                      maxLength={120}
+                    />
+                    <p className="text-[11px] text-muted-foreground">{settings.receiptFooterText.length}/120 caracteres</p>
+                  </div>
+                </div>
+              </GlassCard>
+            </div>
           </TabsContent>
 
           <TabsContent value="theming" className="mt-0 outline-none">

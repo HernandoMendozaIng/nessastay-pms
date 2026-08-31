@@ -3,7 +3,6 @@
 // ============================================================
 
 import { useState } from "react";
-import { DashboardLayout } from "@/components/DashboardLayout";
 import { GlassCard } from "@/components/GlassCard";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";

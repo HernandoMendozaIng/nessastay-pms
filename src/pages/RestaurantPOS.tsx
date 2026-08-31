@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { FintechReceipt } from "@/components/FintechReceipt";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface POSSession {
   id: string;
@@ -246,9 +247,14 @@ const RestaurantPOS = () => {
               </div>
 
               {activeSession.items.length === 0 ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground opacity-60">
-                  <ShoppingCart className="h-10 w-10 mb-3" />
-                  <p className="text-[13px] font-medium">Comanda en Blanco</p>
+                <div className="flex-1 flex flex-col justify-center opacity-60">
+                  <EmptyState 
+                    icon={ShoppingCart} 
+                    title="Comanda en Blanco" 
+                    description="Agrega productos del menú para comenzar." 
+                    variant="sm" 
+                    color="muted" 
+                  />
                 </div>
               ) : (
                 <>

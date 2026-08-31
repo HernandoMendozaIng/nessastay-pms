@@ -17,6 +17,8 @@ import {
   ChefHat, Loader2, Package,
 } from "lucide-react";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 // ─── Mock initial kitchen tickets ────────────────────────────────────────────
 const seedTickets = (): KitchenTicket[] => {
@@ -103,6 +105,8 @@ const NEXT_ACTION_LABEL: Record<KitchenTicketStatus, string> = {
 const KitchenDisplay = () => {
   const [tickets, setTickets] = useState<KitchenTicket[]>(seedTickets);
   const [now, setNow] = useState(new Date());
+  const [pendingDeliverId, setPendingDeliverId] = useState<string | null>(null);
+  const [showBatchDeliverConfirm, setShowBatchDeliverConfirm] = useState(false);
 
   // Refresh elapsed times every 30 seconds
   useEffect(() => {
@@ -111,6 +115,18 @@ const KitchenDisplay = () => {
   }, []);
 
   const advanceStatus = (ticketId: string) => {
+    const targetTicket = tickets.find(t => t.id === ticketId);
+    if (!targetTicket) return;
+
+    if (targetTicket.status === "ready") {
+      setPendingDeliverId(ticketId);
+      return;
+    }
+
+    executeAdvance(ticketId);
+  };
+
+  const executeAdvance = (ticketId: string) => {
     setTickets(prev =>
       prev.map(t => {
         if (t.id !== ticketId) return t;
@@ -123,6 +139,31 @@ const KitchenDisplay = () => {
         return { ...t, status: next, updatedAt: new Date() };
       })
     );
+  };
+
+  // Batch: avanza todos los tickets de un estado al siguiente
+  const advanceAll = (fromStatus: KitchenTicketStatus) => {
+    const toStatus = NEXT_STATUS[fromStatus];
+    if (!toStatus) return;
+    const affected = tickets.filter(t => t.status === fromStatus);
+    if (affected.length === 0) return;
+    setTickets(prev =>
+      prev.map(t => {
+        if (t.status !== fromStatus) return t;
+        return { ...t, status: toStatus, updatedAt: new Date() };
+      })
+    );
+    const label = KITCHEN_STATUS_LABELS[toStatus];
+    toast.success(`${affected.length} pedido(s) movidos a "${label}"`, {
+      description: "Operación en lote completada.",
+    });
+    console.log(`✅ [QA TEST KDS-BATCH] advanceAll ${fromStatus} -> ${toStatus}: ${affected.length} tickets`);
+  };
+
+  // Batch entrega: mueve todos los "ready" a "delivered"
+  const executeBatchDeliver = () => {
+    advanceAll("ready");
+    setShowBatchDeliverConfirm(false);
   };
 
   const columns = STATUS_ORDER.map(status => ({
@@ -178,15 +219,40 @@ const KitchenDisplay = () => {
                     <span className="ml-auto text-[11px] font-medium bg-muted/60 text-muted-foreground px-2 py-0.5 rounded-full">
                       {colTickets.length}
                     </span>
+                    {/* Batch actions */}
+                    {status === "pending" && colTickets.length > 0 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-6 text-[10px] px-2 ml-1 border-blue-500/40 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10"
+                        onClick={() => advanceAll("pending")}
+                      >
+                        Preparar Todo
+                      </Button>
+                    )}
+                    {status === "ready" && colTickets.length > 0 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-6 text-[10px] px-2 ml-1 border-green-500/40 text-green-600 dark:text-green-400 hover:bg-green-500/10"
+                        onClick={() => setShowBatchDeliverConfirm(true)}
+                      >
+                        Entregar Todo
+                      </Button>
+                    )}
                   </div>
 
                   {/* Tickets */}
                   <ScrollArea className="flex-1 pr-1">
                     <div className="space-y-3 pb-2">
                       {colTickets.length === 0 && (
-                        <div className="flex flex-col items-center justify-center py-8 text-center text-muted-foreground/50">
-                          <Package className="h-8 w-8 mb-2 opacity-30" />
-                          <p className="text-[12px]">Sin pedidos</p>
+                        <div className="py-4 opacity-50">
+                          <EmptyState
+                            icon={Package}
+                            title="Sin pedidos"
+                            variant="sm"
+                            color="muted"
+                          />
                         </div>
                       )}
                       {colTickets.map(ticket => {
@@ -260,6 +326,31 @@ const KitchenDisplay = () => {
           </div>
         </div>
       </div>
+      
+      <ConfirmDialog
+        open={!!pendingDeliverId}
+        onOpenChange={(open) => { if(!open) setPendingDeliverId(null); }}
+        title="¿Confirmar Entrega?"
+        description="Esta acción marcará el pedido como entregado y desaparecerá de la vista principal."
+        confirmLabel="Sí, marcar entregado"
+        variant="success"
+        onConfirm={() => {
+          if (pendingDeliverId) {
+            executeAdvance(pendingDeliverId);
+            setPendingDeliverId(null);
+          }
+        }}
+      />
+      
+      <ConfirmDialog
+        open={showBatchDeliverConfirm}
+        onOpenChange={setShowBatchDeliverConfirm}
+        title="¿Entregar todos los pedidos listos?"
+        description={`Se marcarán como entregados ${tickets.filter(t => t.status === "ready").length} pedido(s) de la columna "Listo para Servir". Esta acción no se puede deshacer.`}
+        confirmLabel="Sí, entregar todos"
+        variant="success"
+        onConfirm={executeBatchDeliver}
+      />
     </DashboardLayout>
   );
 };
